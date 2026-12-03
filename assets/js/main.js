@@ -11,6 +11,8 @@ import { iniciarAcceso } from './vistas/acceso.js';
 import { iniciarAdministracion } from './vistas/administracion.js';
 import { iniciarAvisoInvitado } from './vistas/invitado.js';
 import { iniciarUnidades, listarOperables } from './vistas/unidades.js';
+import { crearVistaGestos } from './vistas/gestos.js';
+import { crearVistaSensores } from './vistas/sensores.js';
 import { crearConexionWs } from './conexion/websocket.js';
 import { crearMonitorSalud } from './conexion/salud.js';
 import { clasificarCatalogo, etiquetaCorta } from './dominio/catalogo.js';
@@ -40,6 +42,9 @@ let cargando = false;
 let estadoWs = 'desconectado';
 let wsYaConectada = false;
 let primeraCargaHecha = false;
+// 5.1 y 5.2: fuentes de control alternativas (vistas Gestos y Sensores). Se crean al tener unidad.
+const fuentes = {};
+const cadaFuente = (fn) => { for (const f of Object.values(fuentes)) fn(f); };
 
 const monitoreo = crearMonitoreo({
   obtenerEstado: api.obtenerEstado,
@@ -59,12 +64,13 @@ function pintarVistaMonitoreo(estado = monitoreo.instantanea()) {
 
 /** Al cambiar de vista: MONITOREO se resincroniza por REST; Administración y Mis vehículos se cargan al abrirse. */
 function alCambiarVista(vista) {
-  const operacion = vista === 'control' || vista === 'monitoreo';
+  const operacion = ['control', 'monitoreo', 'gestos', 'sensores'].includes(vista);
   $('sinUnidad').hidden = !(operacion && ID_UNIDAD == null);
   if (operacion && ID_UNIDAD == null) {
-    $('zonaControl').hidden = true;
-    $('vistaMonitoreo').hidden = true;
+    for (const id of ['zonaControl', 'vistaMonitoreo', 'vistaGestos', 'vistaSensores']) $(id).hidden = true;
   }
+  // Selección exclusiva de fuente: al salir de Gestos o Sensores se desarman y piden DETENER si había movimiento.
+  for (const [nombre, f] of Object.entries(fuentes)) if (nombre !== vista) f.alSalir();
   if (vista === 'monitoreo' && primeraCargaHecha) monitoreo.resincronizar();
   if (vista === 'administracion') iniciarAdministracion();
   if (vista === 'unidades') iniciarUnidades();
@@ -120,6 +126,7 @@ async function validarSesion() {
 function alEstadoWs(estado, datos) {
   estadoWs = estado;
   pintarWebSocket(estado, datos);
+  cadaFuente((f) => f.fijarWs(estado));
   if (estado === 'en_linea') {
     if (wsYaConectada) monitoreo.resincronizar();
     wsYaConectada = true;
@@ -226,6 +233,7 @@ async function cargarVehiculo() {
     vehiculo = await api.obtenerVehiculo();
     catalogo = clasificarCatalogo(vehiculo.comandos);
     pintarVehiculo();
+    cadaFuente((f) => f.fijarVehiculo(vehiculo));
     refrescar();
     pintarVistaMonitoreo();
   } catch (error) {
@@ -242,6 +250,7 @@ function alRecibirEvento(evento) {
   control.registrarEvento(evento);
   demos.procesarEvento(evento);
   monitoreo.procesarEvento(evento);
+  cadaFuente((f) => f.alEvento(evento));
 }
 
 function enlazarEventos() {
@@ -279,6 +288,10 @@ function enlazarEventos() {
 }
 
 function iniciarOperacion(sesion) {
+  if (sesion.tipo !== 'INVITADO') {
+    fuentes.gestos = crearVistaGestos({ raiz: $('vistaGestos') });
+    fuentes.sensores = crearVistaSensores({ raiz: $('vistaSensores') });
+  }
   pintarWebSocket('desconectado', {});
   pintarSalud({ api: 'comprobando', rds: 'sin_verificar', verificado: null });
   enlazarEventos();
@@ -321,6 +334,7 @@ function iniciarOperacion(sesion) {
     tiempos: CONFIG.TIEMPOS,
     alCambiar: (estado) => {
       pintarSalud(estado);
+      cadaFuente((f) => f.fijarSalud(estado));
       if (estado.recuperada) {
         cargarVehiculo();
         ws.reanudar();

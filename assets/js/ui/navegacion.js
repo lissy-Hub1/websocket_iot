@@ -1,4 +1,4 @@
-/* Navegación entre vistas dentro de la misma página (hash #control, #monitoreo, #unidades,
+/* Navegación entre vistas dentro de la misma página (hash #control, #monitoreo, #gestos, #sensores, #unidades,
    #administracion, #acceso). Las vistas comparten una sola conexión WSS: cambiar de vista no abre ni
    cierra conexiones.
    4.3: el menú se arma según el rol. OJO: esto solo ordena la interfaz; la seguridad real la aplica la
@@ -6,11 +6,11 @@
 const VISTAS_POR_ROL = {
   ANONIMO: ['acceso'],
   INVITADO: ['control', 'monitoreo'],
-  USUARIO: ['control', 'monitoreo', 'unidades'],
-  ADMIN: ['control', 'monitoreo', 'unidades', 'administracion'],
+  USUARIO: ['control', 'monitoreo', 'gestos', 'sensores', 'unidades'],
+  ADMIN: ['control', 'monitoreo', 'gestos', 'sensores', 'unidades', 'administracion'],
 };
 const TITULOS = {
-  acceso: 'Acceso', control: 'Control', monitoreo: 'Monitoreo', unidades: 'Mis vehículos', administracion: 'Administración',
+  acceso: 'Acceso', control: 'Control', monitoreo: 'Monitoreo', gestos: 'Gestos', sensores: 'Sensores', unidades: 'Mis vehículos', administracion: 'Administración',
 };
 
 export function crearNavegacion({ rol = 'ANONIMO', predeterminada, alCambiar }) {

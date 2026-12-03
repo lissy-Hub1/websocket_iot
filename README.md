@@ -1,10 +1,12 @@
-# Vehículo IoT · CONTROL + MONITOREO + ADMINISTRACIÓN (prácticas 4.1, 4.2 y 4.3)
+# Vehículo IoT · CONTROL + MONITOREO + ADMINISTRACIÓN + GESTOS + SENSORES (prácticas 4.1 a 5.2)
 
 Aplicación web Mobile First publicada en GitHub Pages: https://lissy-hub1.github.io/websocket_iot/
 
 - **CONTROL** (`#control`, práctica 4.1): joystick, botones, DETENER y DEMO.
 - **MONITOREO** (`#monitoreo`, práctica 4.2): último movimiento reportado y los diez movimientos
   individuales más recientes guardados en Amazon RDS, actualizados en tiempo real.
+- **GESTOS** (`#gestos`, práctica 5.1): visión por computadora con MediaPipe; gestos de ambas manos → comandos.
+- **SENSORES** (`#sensores`, práctica 5.2): giroscopio y acelerómetro del teléfono → comandos.
 
 Las dos vistas viven en la misma página y comparten configuración, cliente REST, **una sola sesión WSS**
 e indicadores. La API (FastAPI en AWS) está en su propio repositorio:
@@ -199,3 +201,50 @@ Módulos modificados: `api/cliente.js` (envía `Authorization: Bearer`), `api/ve
 2. Orígenes de JavaScript autorizados: `https://lissy-hub1.github.io` (y `http://localhost:5500` para pruebas).
 3. En el `.env` del servidor: `GOOGLE_CLIENT_ID=<…apps.googleusercontent.com>` y `ADMIN_EMAILS=<correo admin>`;
    reinicia la API. El frontend no necesita cambios.
+
+
+## Prácticas 5.1 y 5.2 · Fuentes de control alternativas (Gestos y Sensores)
+
+Ambas se integran como **vistas nuevas** del mismo sitio (no se modificó la lógica de CONTROL). Reutilizan la
+sesión de Google, el cliente REST (`api/vehiculo.js`, solo se agregó el parámetro `origen`), el WebSocket compartido
+y los indicadores. Cada fuente se identifica en el campo `origen`: `CV_GESTOS` (5.1) y `SENSORES_TELEFONO` (5.2).
+La versión independiente de la 5.1 sigue publicada en https://practica-5-1-cv-iot.vercel.app.
+
+```
+assets/js/fuentes/
+  controlador-comandos.js      estados DESARMADO/LOCAL/ARMADO/ENVIANDO/ERROR, filtro 250 ms, un movimiento activo,
+                               DETENER prioritario, pulso temporizado y respuestas tardías (sin DOM ni red)
+  gestos/   config-gestos.js · gesture-engine.js (puro) · hand-tracker.js (MediaPipe) · camera.js · hand-figures.js
+  sensores/ config-sensores.js · orientation-engine.js (puro) · shake-engine.js (puro) · sensor-manager.js
+            (permisos y listeners) · phone-figures.js
+assets/js/vistas/ fuente-comun.js (panel, consola, «En ejecución», adaptador REST) · gestos.js · sensores.js
+assets/css/fuentes.css
+tests/  gestos-motor.test.mjs · controlador-gestos.test.mjs · sensores.test.mjs   →  node --test tests/*.test.mjs
+```
+
+### Seguridad común
+- Inician **desarmadas y en modo local** (simulan, no envían). El envío real exige sesión, catálogo, API y WSS.
+- Un candidato se envía solo si se mantiene 250 ms y solo en la **transición** (nunca por muestra o fotograma).
+- Un solo movimiento activo; cambiar de dirección = DETENER y luego el nuevo comando. DETENER siempre tiene prioridad
+  (botón, `Esc`, barra fija «En ejecución» en el teléfono).
+- **Selección exclusiva de fuente:** al cambiar de sección (Control, Gestos, Sensores…) la vista que sale se desarma,
+  pide DETENER si había movimiento y apaga la cámara o los sensores.
+- Al ocultar la página, perder el WSS o fallar la API: se desarma, se intenta DETENER y hay que rearmar a mano.
+  No se reproducen comandos al reconectar. Un 201 o un evento WSS **no** confirman la ejecución física.
+
+### Sensores (5.2)
+| Movimiento del teléfono | Candidato | Comando real | Umbral inicial |
+|---|---|---|---|
+| Inclinar hacia delante / atrás (beta relativo) | `TEL_ADELANTE` / `TEL_ATRAS` | AVANZAR / RETROCEDER | 12° |
+| Inclinar a izquierda / derecha (gamma relativo) | `TEL_ORUGAS_*` | GIRAR_IZQUIERDA / GIRAR_DERECHA | 10° |
+| Girar sobre la mesa (alpha relativo, diferencia circular) | `TEL_CABINA_*` | TORRETA_IZQUIERDA / TORRETA_DERECHA | 15° |
+| Sacudida hacia arriba / abajo (eje vertical del mundo) | `SACUDIDA_*` | DESCARGAR / EXCAVAR (pulso 500 ms + DETENER) | 5 m/s², ventana 100–300 ms, bloqueo 800 ms |
+| Botones táctiles | `TACTIL_*` | LUCES / MUSICA | — |
+| Neutral, soltar el botón o conflicto | — | DETENER | histéresis 4° |
+
+El catálogo no tiene SUBIR_PALA/BAJAR_PALA: se usan DESCARGAR («Subir brazo y abrir pala») y EXCAVAR («Bajar brazo y
+cerrar pala»). **Habilitación mantenida:** solo se envía mientras se mantiene presionado «Mantener para mover», y hay
+que estar en neutral para habilitar. Durante una sacudida se suspende la orientación y después se exige volver a
+neutral. Sin lecturas durante 600 ms → se desarma. Los ejes se transforman si la pantalla gira; se recomienda retrato.
+Las lecturas **nunca** se envían a la red: solo comandos. En escritorio hay una **simulación local** que fuerza el modo
+local. Permisos: iOS pide autorización con el botón «Activar sensores»; Android (Chrome) no la pide. Requiere HTTPS.

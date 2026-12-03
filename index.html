@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 <link href="assets/css/estilos.css?v=2026-11-23e" rel="stylesheet">
+<link href="assets/css/fuentes.css?v=2026-12-02g" rel="stylesheet">
 <script type="module" src="assets/js/main.js"></script>
 </head>
 <body>
@@ -57,6 +58,14 @@
   <symbol id="i-abajo" viewBox="0 0 24 24"><path d="M12 5v14M5.5 12.5L12 19l6.5-6.5"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-mano" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V13M17 9.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3.6 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></symbol>
+  <symbol id="i-telefono" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="3"/></symbol>
+  <symbol id="i-camara-off" viewBox="0 0 24 24"><path d="M3 3l18 18M15 10l5-3v10l-2-1.2M9 6h3a3 3 0 0 1 3 3v3M15 16a3 3 0 0 1-3 2H6a3 3 0 0 1-3-3V9a3 3 0 0 1 2-2.8"/></symbol>
+  <symbol id="i-mira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="21" height="16" rx="3" transform="translate(-1.5 0)"/><path d="M6 9l3 3-3 3M11 15h5"/></symbol>
+  <symbol id="i-flujo" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-sensor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
 </svg>
 
 <header class="encabezado container-xl">
@@ -68,6 +77,8 @@
   <nav class="navegacion" aria-label="Secciones de la aplicación">
     <a class="nav-enlace" href="#control" data-vista="control"><svg class="ico" aria-hidden="true"><use href="#i-mando"/></svg><span>Control</span></a>
     <a class="nav-enlace" href="#monitoreo" data-vista="monitoreo"><svg class="ico" aria-hidden="true"><use href="#i-actividad"/></svg><span>Monitoreo</span></a>
+    <a class="nav-enlace" href="#gestos" data-vista="gestos" hidden><svg class="ico" aria-hidden="true"><use href="#i-mano"/></svg><span>Gestos</span></a>
+    <a class="nav-enlace" href="#sensores" data-vista="sensores" hidden><svg class="ico" aria-hidden="true"><use href="#i-telefono"/></svg><span>Sensores</span></a>
     <a class="nav-enlace" href="#unidades" data-vista="unidades" hidden><svg class="ico" aria-hidden="true"><use href="#i-coche"/></svg><span>Mis vehículos</span></a>
     <a class="nav-enlace" href="#administracion" data-vista="administracion" hidden><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span>Administración</span></a>
   </nav>
@@ -236,6 +247,234 @@
       </div>
       <p class="nota mb-0">Solo movimientos individuales persistidos en RDS y leídos con la API. Los pasos de una DEMO no se guardan en el historial.</p>
     </section>
+  </section>
+
+  <!-- ===== Vista GESTOS · visión por computadora (práctica 5.1) ===== -->
+  <section class="fuente vista" id="vistaGestos" data-vista="gestos" aria-labelledby="tituloGestos" tabindex="-1" hidden>
+    <header class="pagina">
+      <nav class="migas" aria-label="Ruta"><span>RIG·OS</span><svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">Gestos</span></nav>
+      <h2 id="tituloGestos" class="pagina-titulo">Control por gestos</h2>
+      <p class="pagina-desc">Visión por computadora con MediaPipe: 21 puntos por mano. Mano izquierda = desplazamiento, derecha = mecanismos.</p>
+    </header>
+    <div class="fuente-rejilla">
+      <section class="mon-tarjeta fuente-escenario" aria-labelledby="titCamG">
+        <header class="mon-cabecera">
+          <h3 id="titCamG" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg>Cámara y 21 puntos por mano</h3>
+          <span class="chip" data-f="chipModelo">Modelo sin cargar</span>
+        </header>
+        <div class="lienzo" data-f="lienzo" data-activo="false">
+          <video data-f="video" playsinline muted aria-label="Vista previa de la cámara (no se graba ni se envía)"></video>
+          <canvas data-f="canvas" aria-hidden="true"></canvas>
+          <div class="lienzo-vacio">
+            <svg class="ico" aria-hidden="true"><use href="#i-mano"/></svg>
+            <p class="mb-1"><strong>La cámara está apagada</strong></p>
+            <p class="nota mb-0">El video solo se procesa en tu navegador: no se graba ni se envía a la nube.</p>
+          </div>
+          <div class="hud" aria-hidden="true">
+            <span class="hud-pill" data-f="hudWs" data-tono="neutro"><i></i><b>WSS</b><span data-f="hudWsTexto">Desconectado</span></span>
+            <span class="hud-pill hud-estado" data-f="hudEstado" data-estado="DESARMADO">DESARMADO</span>
+          </div>
+          <p class="lienzo-candidato" data-f="candidato" aria-hidden="true"></p>
+        </div>
+        <div class="fuente-acciones">
+          <button type="button" class="btn boton-principal" data-f="btnCamara"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg><span>Iniciar cámara</span></button>
+          <button type="button" class="btn boton-secundario" data-f="btnCalibrar" disabled><svg class="ico" aria-hidden="true"><use href="#i-mira"/></svg><span>Calibrar</span></button>
+          <button type="button" class="btn boton-secundario" data-f="btnIntercambiar" disabled title="Usa esto si tu mano izquierda aparece como derecha"><svg class="ico" aria-hidden="true"><use href="#i-mano"/></svg><span>Intercambiar manos</span></button>
+          <p class="nota mb-0" data-f="notaCalibracion">Sin calibrar: muestra SOLO la mano izquierda abierta y recta y pulsa «Calibrar».</p>
+        </div>
+        <div class="manos">
+          <article class="mano" data-lado="izquierda"><p class="mano-lado">Izquierda · desplazamiento</p><p class="mano-gesto" data-f="gestoIzquierda">—</p><p class="mano-datos" data-f="datosIzquierda">Sin detectar</p></article>
+          <article class="mano" data-lado="derecha"><p class="mano-lado">Derecha · mecanismos</p><p class="mano-gesto" data-f="gestoDerecha">—</p><p class="mano-datos" data-f="datosDerecha">Sin detectar</p></article>
+        </div>
+        <div class="envivo" data-f="envivo" data-tono="neutro">
+          <div class="envivo-figura" data-f="envivoFigura" aria-hidden="true"></div>
+          <div class="envivo-texto">
+            <p class="envivo-titulo"><span class="envivo-ws" data-f="envivoWs" data-tono="neutro"><i></i><span data-f="envivoWsTexto">WSS desconectado</span></span> · En ejecución</p>
+            <p class="envivo-comando" data-f="envivoComando" role="status" aria-live="polite">Sin movimientos</p>
+            <p class="envivo-detalle" data-f="envivoDetalle">Esperando eventos del WebSocket</p>
+          </div>
+          <button type="button" class="btn boton-detener envivo-detener" data-f="detenerRapido" aria-label="DETENER"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>DETENER</span></button>
+        </div>
+      </section>
+
+      <section class="mon-tarjeta fuente-control" aria-labelledby="titCtlG">
+        <header class="mon-cabecera">
+          <h3 id="titCtlG" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg>Control seguro</h3>
+          <span class="fuente-estado" data-f="estado" data-estado="DESARMADO" role="status">DESARMADO</span>
+        </header>
+        <fieldset class="fuente-modo">
+          <legend class="visually-hidden">Modo de operación</legend>
+          <input type="radio" class="btn-check" name="modoG" id="modoLocalG" value="LOCAL" data-f="modoLocal" checked>
+          <label class="fuente-modo-op" for="modoLocalG">Modo local<span>Simula, no envía</span></label>
+          <input type="radio" class="btn-check" name="modoG" id="modoRealG" value="REAL" data-f="modoReal">
+          <label class="fuente-modo-op" for="modoRealG">Envío real<span>POST a la API</span></label>
+        </fieldset>
+        <div class="fuente-botones">
+          <button type="button" class="btn boton-secundario fuente-armar" data-f="armar" aria-pressed="false"><span>Armar</span></button>
+          <button type="button" class="btn boton-detener" data-f="detener" aria-keyshortcuts="Escape"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>DETENER</span></button>
+        </div>
+        <p class="nota mb-0" data-f="notaControl">Inicia desarmado y en modo local. <kbd>Esc</kbd> = DETENER.</p>
+      </section>
+
+      <section class="mon-tarjeta fuente-flujo" aria-labelledby="titFlujoG">
+        <header class="mon-cabecera">
+          <h3 id="titFlujoG" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-flujo"/></svg>Gesto › solicitud › evento</h3>
+        </header>
+      <ul class="estados list-unstyled fuente-estados">
+        <li><div class="indicador" data-indicador="ws" data-tono="neutro"><svg class="ico ind-tipo" aria-hidden="true"><use href="#i-ws"/></svg><span class="ind-nombre">WebSocket WSS</span><span class="ind-estado"><span class="ind-icono"></span><span class="ind-texto">Desconectado</span></span></div></li>
+        <li><div class="indicador" data-indicador="api" data-tono="neutro"><svg class="ico ind-tipo" aria-hidden="true"><use href="#i-nube"/></svg><span class="ind-nombre">API AWS</span><span class="ind-estado"><span class="ind-icono"></span><span class="ind-texto">Comprobando…</span></span></div></li>
+        <li><div class="indicador" data-indicador="rds" data-tono="neutro"><svg class="ico ind-tipo" aria-hidden="true"><use href="#i-bd"/></svg><span class="ind-nombre">Amazon RDS</span><span class="ind-estado"><span class="ind-icono"></span><span class="ind-texto">Sin verificar</span></span></div></li>
+        <li><div class="indicador" data-f="indLocal" data-tono="neutro"><svg class="ico ind-tipo" aria-hidden="true"><use href="#i-camara"/></svg><span class="ind-nombre">Cámara</span><span class="ind-estado"><span class="ind-icono"></span><span class="ind-texto" data-f="indLocalTexto">Apagada</span></span></div></li>
+      </ul>
+        <dl class="fuente-pasos">
+          <div><dt>Gesto detectado</dt><dd data-f="flujoGesto">—</dd></div>
+          <div><dt>Comando solicitado</dt><dd data-f="flujoComando">—</dd></div>
+          <div><dt>Aceptación HTTP</dt><dd data-f="flujoHttp">—</dd></div>
+          <div><dt>Último evento WSS</dt><dd data-f="flujoWs">—</dd></div>
+        </dl>
+        <p class="nota mb-0">Un 201 o un evento WSS confirman que la API registró y difundió la orden, <strong>no</strong> que el vehículo físico la ejecutó.</p>
+      </section>
+
+      <section class="mon-tarjeta fuente-catalogo" aria-labelledby="titCatG">
+        <header class="mon-cabecera">
+          <h3 id="titCatG" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>Catálogo de gestos</h3>
+          <span class="chip" data-f="vehiculoInfo">Vehículo sin cargar</span>
+        </header>
+        <ul class="fuente-gestos list-unstyled" data-f="catalogo" aria-label="Gestos y su comando del catálogo"></ul>
+      </section>
+
+      <section class="mon-tarjeta fuente-consola-tarjeta" aria-labelledby="titConsG">
+        <header class="mon-cabecera">
+          <h3 id="titConsG" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg>Consola</h3>
+          <button type="button" class="btn boton-secundario btn-chico" data-f="limpiar">Limpiar</button>
+        </header>
+        <ol class="fuente-consola" data-f="consola" aria-live="polite" aria-relevant="additions"></ol>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===== Vista SENSORES · giroscopio y acelerómetro (práctica 5.2) ===== -->
+  <section class="fuente vista" id="vistaSensores" data-vista="sensores" aria-labelledby="tituloSensores" tabindex="-1" hidden>
+    <header class="pagina">
+      <nav class="migas" aria-label="Ruta"><span>RIG·OS</span><svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">Sensores</span></nav>
+      <h2 id="tituloSensores" class="pagina-titulo">Control con el teléfono</h2>
+      <p class="pagina-desc">Giroscopio y acelerómetro: inclina para avanzar y girar orugas, gira para mover la cabina y sacude para la pala.</p>
+    </header>
+    <div class="fuente-rejilla">
+      <section class="mon-tarjeta fuente-escenario" aria-labelledby="titTel">
+        <header class="mon-cabecera">
+          <h3 id="titTel" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-telefono"/></svg>Orientación y aceleración</h3>
+          <span class="chip" data-f="chipFuente">Sensores apagados</span>
+        </header>
+        <div class="tel-escena" data-f="escena" data-activo="false">
+          <div class="tel-brujula" aria-hidden="true">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="br-aro"/><path class="br-zona" data-f="brZona" d=""/><g data-f="brAguja"><path class="br-aguja" d="M60 14 L66 60 L60 54 L54 60 Z"/></g><circle cx="60" cy="60" r="4" class="br-centro"/><text x="60" y="11" class="br-n">0°</text></svg>
+            <p>Brújula relativa<br><b data-f="brValor">0°</b></p>
+          </div>
+          <div class="tel-3d" aria-hidden="true"><div class="tel-cuerpo" data-f="telefono"><span class="tel-pantalla"><span class="tel-flecha">▲</span><span class="tel-texto">frente</span></span></div></div>
+          <div class="tel-nivel" aria-hidden="true">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="nv-aro"/><rect class="nv-zona" data-f="nvZona" x="40" y="40" width="40" height="40" rx="8"/><line x1="60" y1="8" x2="60" y2="112" class="nv-eje"/><line x1="8" y1="60" x2="112" y2="60" class="nv-eje"/><circle cx="60" cy="60" r="9" class="nv-burbuja" data-f="nvBurbuja"/></svg>
+            <p>Inclinación<br><b data-f="nvValor">neutral</b></p>
+          </div>
+          <div class="hud" aria-hidden="true">
+            <span class="hud-pill" data-f="hudWs" data-tono="neutro"><i></i><b>WSS</b><span data-f="hudWsTexto">Desconectado</span></span>
+            <span class="hud-pill hud-estado" data-f="hudEstado" data-estado="DESARMADO">DESARMADO</span>
+          </div>
+          <p class="lienzo-candidato" data-f="candidato" aria-hidden="true"></p>
+        </div>
+        <dl class="lecturas" aria-label="Lecturas en vivo">
+          <div><dt>α alpha (Z)</dt><dd data-f="lAlpha">—</dd></div>
+          <div><dt>β beta (X)</dt><dd data-f="lBeta">—</dd></div>
+          <div><dt>γ gamma (Y)</dt><dd data-f="lGamma">—</dd></div>
+          <div><dt>Acel. X</dt><dd data-f="lAx">—</dd></div>
+          <div><dt>Acel. Y</dt><dd data-f="lAy">—</dd></div>
+          <div><dt>Acel. Z</dt><dd data-f="lAz">—</dd></div>
+        </dl>
+        <p class="nota lecturas-nota" data-f="lExtra">Orientación en grados · aceleración lineal en m/s² · las lecturas se procesan en el teléfono y nunca se envían.</p>
+        <div class="fuente-acciones">
+          <button type="button" class="btn boton-principal" data-f="btnSensores"><svg class="ico" aria-hidden="true"><use href="#i-sensor"/></svg><span>Activar sensores</span></button>
+          <button type="button" class="btn boton-secundario" data-f="btnCalibrar" disabled><svg class="ico" aria-hidden="true"><use href="#i-mira"/></svg><span>Calibrar neutral</span></button>
+          <p class="nota mb-0" data-f="notaCalibracion">Sostén el teléfono en vertical (modo retrato) en una posición cómoda y pulsa «Calibrar neutral».</p>
+        </div>
+        <details class="simulador" data-f="simulador">
+          <summary>Simulación local de escritorio</summary>
+          <p class="nota">Solo para probar en la computadora: genera lecturas falsas y <strong>fuerza el modo local</strong> (no envía nada).</p>
+          <label class="sim-fila"><input type="checkbox" data-f="simActivo"> Usar lecturas simuladas</label>
+          <label class="sim-fila">α <input type="range" min="-60" max="60" value="0" data-f="simAlpha"><output data-f="simAlphaV">0°</output></label>
+          <label class="sim-fila">β <input type="range" min="-45" max="45" value="0" data-f="simBeta"><output data-f="simBetaV">0°</output></label>
+          <label class="sim-fila">γ <input type="range" min="-45" max="45" value="0" data-f="simGamma"><output data-f="simGammaV">0°</output></label>
+          <div class="sim-botones">
+            <button type="button" class="btn boton-secundario btn-chico" data-f="simArriba">Sacudir ↑</button>
+            <button type="button" class="btn boton-secundario btn-chico" data-f="simAbajo">Sacudir ↓</button>
+            <button type="button" class="btn boton-secundario btn-chico" data-f="simCentro">Centrar</button>
+          </div>
+        </details>
+        <div class="envivo" data-f="envivo" data-tono="neutro">
+          <div class="envivo-figura" data-f="envivoFigura" aria-hidden="true"></div>
+          <div class="envivo-texto">
+            <p class="envivo-titulo"><span class="envivo-ws" data-f="envivoWs" data-tono="neutro"><i></i><span data-f="envivoWsTexto">WSS desconectado</span></span> · En ejecución</p>
+            <p class="envivo-comando" data-f="envivoComando" role="status" aria-live="polite">Sin movimientos</p>
+            <p class="envivo-detalle" data-f="envivoDetalle">Esperando eventos del WebSocket</p>
+          </div>
+          <button type="button" class="btn boton-detener envivo-detener" data-f="detenerRapido" aria-label="DETENER"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>DETENER</span></button>
+        </div>
+      </section>
+
+      <section class="mon-tarjeta fuente-control" aria-labelledby="titCtlS">
+        <header class="mon-cabecera">
+          <h3 id="titCtlS" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg>Control seguro</h3>
+          <span class="fuente-estado" data-f="estado" data-estado="DESARMADO" role="status">DESARMADO</span>
+        </header>
+        <fieldset class="fuente-modo">
+          <legend class="visually-hidden">Modo de operación</legend>
+          <input type="radio" class="btn-check" name="modoS" id="modoLocalS" value="LOCAL" data-f="modoLocal" checked>
+          <label class="fuente-modo-op" for="modoLocalS">Modo local<span>Simula, no envía</span></label>
+          <input type="radio" class="btn-check" name="modoS" id="modoRealS" value="REAL" data-f="modoReal">
+          <label class="fuente-modo-op" for="modoRealS">Envío real<span>POST a la API</span></label>
+        </fieldset>
+        <div class="fuente-botones">
+          <button type="button" class="btn boton-principal fuente-mantener" data-f="mantener" aria-describedby="ayudaMantener"><svg class="ico" aria-hidden="true"><use href="#i-mano"/></svg><span>Mantener para mover</span></button>
+          <div class="tactiles" data-f="tactiles" aria-label="Mecanismos táctiles"></div>
+          <button type="button" class="btn boton-detener" data-f="detener" aria-keyshortcuts="Escape"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>DETENER</span></button>
+        </div>
+        <p class="nota mb-0" data-f="notaControl"><span id="ayudaMantener">Solo envía mientras mantienes presionado; al soltar se desarma y pide DETENER.</span> <kbd>Esc</kbd> = DETENER.</p>
+      </section>
+
+      <section class="mon-tarjeta fuente-flujo" aria-labelledby="titFlujoS">
+        <header class="mon-cabecera">
+          <h3 id="titFlujoS" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-flujo"/></svg>Gesto › solicitud › evento</h3>
+        </header>
+      <ul class="estados list-unstyled fuente-estados">
+        <li><div class="indicador" data-indicador="ws" data-tono="neutro"><svg class="ico ind-tipo" aria-hidden="true"><use href="#i-ws"/></svg><span class="ind-nombre">WebSocket WSS</span><span class="ind-estado"><span class="ind-icono"></span><span class="ind-texto">Desconectado</span></span></div></li>
+        <li><div class="indicador" data-indicador="api" data-tono="neutro"><svg class="ico ind-tipo" aria-hidden="true"><use href="#i-nube"/></svg><span class="ind-nombre">API AWS</span><span class="ind-estado"><span class="ind-icono"></span><span class="ind-texto">Comprobando…</span></span></div></li>
+        <li><div class="indicador" data-indicador="rds" data-tono="neutro"><svg class="ico ind-tipo" aria-hidden="true"><use href="#i-bd"/></svg><span class="ind-nombre">Amazon RDS</span><span class="ind-estado"><span class="ind-icono"></span><span class="ind-texto">Sin verificar</span></span></div></li>
+        <li><div class="indicador" data-f="indLocal" data-tono="neutro"><svg class="ico ind-tipo" aria-hidden="true"><use href="#i-sensor"/></svg><span class="ind-nombre">Sensores</span><span class="ind-estado"><span class="ind-icono"></span><span class="ind-texto" data-f="indLocalTexto">Apagada</span></span></div></li>
+      </ul>
+        <dl class="fuente-pasos">
+          <div><dt>Gesto detectado</dt><dd data-f="flujoGesto">—</dd></div>
+          <div><dt>Comando solicitado</dt><dd data-f="flujoComando">—</dd></div>
+          <div><dt>Aceptación HTTP</dt><dd data-f="flujoHttp">—</dd></div>
+          <div><dt>Último evento WSS</dt><dd data-f="flujoWs">—</dd></div>
+        </dl>
+        <p class="nota mb-0">Un 201 o un evento WSS confirman que la API registró y difundió la orden, <strong>no</strong> que el vehículo físico la ejecutó.</p>
+      </section>
+
+      <section class="mon-tarjeta fuente-catalogo" aria-labelledby="titCatS">
+        <header class="mon-cabecera">
+          <h3 id="titCatS" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>Catálogo de gestos</h3>
+          <span class="chip" data-f="vehiculoInfo">Vehículo sin cargar</span>
+        </header>
+        <ul class="fuente-gestos list-unstyled" data-f="catalogo" aria-label="Gestos y su comando del catálogo"></ul>
+      </section>
+
+      <section class="mon-tarjeta fuente-consola-tarjeta" aria-labelledby="titConsS">
+        <header class="mon-cabecera">
+          <h3 id="titConsS" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg>Consola</h3>
+          <button type="button" class="btn boton-secundario btn-chico" data-f="limpiar">Limpiar</button>
+        </header>
+        <ol class="fuente-consola" data-f="consola" aria-live="polite" aria-relevant="additions"></ol>
+      </section>
+    </div>
   </section>
 
   <!-- ===== Vista ACCESO (práctica 4.3) ===== -->

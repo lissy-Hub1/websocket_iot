@@ -58,11 +58,12 @@ export async function obtenerHistorial(limite = CONFIG.LIMITE_HISTORIAL) {
     .map((m) => ({ id: m.id_historial, comando: texto(m.comando), codigo: entero(m.codigo), fecha: m.fecha_hora, origen: texto(m.origen) }));
 }
 
-export function registrarMovimiento(comando, { timeoutMs } = {}) {
+/** `origen` permite que Gestos (5.1) y Sensores (5.2) se identifiquen; CONTROL sigue usando CONFIG.ORIGEN. */
+export function registrarMovimiento(comando, { timeoutMs, origen = CONFIG.ORIGEN } = {}) {
   return solicitar(RUTAS.movimiento(ID), {
     metodo: 'POST',
     protegido: true,
-    cuerpo: { id_comando: comando.id, origen: CONFIG.ORIGEN },
+    cuerpo: { id_comando: comando.id, origen: String(origen).slice(0, 30) },
     timeoutMs,
   });
 }
