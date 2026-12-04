@@ -38,6 +38,7 @@ export function crearVistaSensores({ raiz }) {
     crudo: null, filtrado: null, calibracion: null, ultimaMuestra: 0, previo: null, candidato: 'SIN_DATOS', rel: null,
     sacudida: sacudida.estadoInicial(), enSacudida: false, esperaNeutral: false, lineal: null, vertical: null, fuenteAcel: '',
     ultimaUi: 0, muestrasSeg: 0, hz: 0,
+    sinAlpha: false, ultimaOrientacionReal: 0, porGravedad: false,   // tabletas sin giroscopio/brújula
   };
 
   const controlador = crearControlador({
@@ -52,7 +53,15 @@ export function crearVistaSensores({ raiz }) {
   controlador.cambiarModo('REAL');               // sin modo local: todo se envía a la API
 
   /* ---------------- entrada de muestras ---------------- */
-  function alOrientacion(m) {
+  function alOrientacion(m, { real = true } = {}) {
+    // Tabletas sin brújula/giroscopio: alpha llega null. Se sigue con la inclinación (beta/gamma) y se
+    // desactiva solo el giro de cabina (alpha fijo en 0 → nunca supera la zona muerta).
+    if (Number.isFinite(m.beta) && Number.isFinite(m.gamma) && !Number.isFinite(m.alpha)) {
+      if (!s.sinAlpha) { s.sinAlpha = true; log('aviso', 'Este equipo no entrega alpha (brújula/giroscopio): el giro de cabina queda desactivado; usa los demás movimientos.'); }
+      m = { ...m, alpha: 0 };
+    }
+    if (real && [m.beta, m.gamma].every(Number.isFinite)) s.ultimaOrientacionReal = m.t;
+    if (real && !Number.isFinite(m.beta) && s.porGravedad) return;   // ya se usa la gravedad
     const t = orientacion.transformarPantalla(m, m.pantalla);
     const muestra = { ...t, t: m.t };
     s.crudo = { alpha: m.alpha, beta: m.beta, gamma: m.gamma };
@@ -76,7 +85,24 @@ export function crearVistaSensores({ raiz }) {
     pintar(m.t, r.motivo);
   }
 
+  /** Inclinación desde la gravedad (acelerómetro) cuando no llega deviceorientation: beta y gamma, sin alpha. */
+  function orientacionPorGravedad(m) {
+    const g = m.accelerationIncludingGravity;
+    if (!g || ![g.x, g.y, g.z].every(Number.isFinite)) return;
+    const modulo = Math.hypot(g.x, g.y, g.z);
+    if (Math.abs(modulo - 9.81) > 3) return;                         // en movimiento fuerte no sirve para inclinar
+    if (!s.porGravedad) {
+      s.porGravedad = true; s.sinAlpha = true;
+      log('aviso', 'Este equipo no entrega orientación: se calcula la inclinación con el acelerómetro (gravedad). El giro de cabina queda desactivado.');
+      fuente.indicadorLocal('espera', 'Acelerómetro');
+    }
+    const beta = Math.atan2(g.y, Math.hypot(g.x, g.z)) * 180 / Math.PI;
+    const gamma = Math.atan2(-g.x, g.z) * 180 / Math.PI;
+    alOrientacion({ alpha: 0, beta, gamma, t: m.t, pantalla: m.pantalla }, { real: false });
+  }
+
   function alMovimiento(m) {
+    if (performance.now() - s.ultimaOrientacionReal > 500) orientacionPorGravedad(m);
     const ori = s.filtrado ? { beta: s.filtrado.beta, gamma: s.filtrado.gamma } : null;
     const r = sacudida.procesar(s.sacudida, m, ori, C.SACUDIDA);
     s.sacudida = r.estado;
@@ -168,7 +194,7 @@ export function crearVistaSensores({ raiz }) {
       fuente.indicadorLocal('espera', 'Esperando…');
       log('ok', `Sensores activados (orientación: ${r.orientacion ? 'sí' : 'no'}, movimiento: ${r.movimiento ? 'sí' : 'no'}).`);
       setTimeout(() => {
-        if (gestor.activo && !s.ultimaMuestra) {
+        if (gestor.activo && !s.ultimaMuestra && !r.movimiento) {
           fuente.indicadorLocal('mal', 'Sin lecturas');
           log('aviso', 'No llegan lecturas: este equipo no tiene giroscopio o el navegador no las entrega. Abre la página en tu teléfono.');
           avisar('error', 'Este equipo no entrega lecturas de giroscopio. Ábrelo en tu teléfono.');
@@ -185,6 +211,7 @@ export function crearVistaSensores({ raiz }) {
     if (controlador.estado !== 'DESARMADO') controlador.desarmar(motivo);
     gestor.desactivar();
     s.ultimaMuestra = 0; s.filtrado = null; s.crudo = null; s.candidato = 'SIN_DATOS';
+    s.sinAlpha = false; s.porGravedad = false; s.ultimaOrientacionReal = 0;
     $('escena').dataset.activo = 'false';
     $('btnSensores').querySelector('span').textContent = 'Activar sensores';
     $('btnCalibrar').disabled = true;

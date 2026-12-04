@@ -20,10 +20,12 @@ export async function crearDetector(cfg) {
     minHandPresenceConfidence: cfg.CONFIANZA_PRESENCIA,
     minTrackingConfidence: cfg.CONFIANZA_SEGUIMIENTO,
   });
+  // En algunos teléfonos el delegado GPU nunca termina de crearse: se espera un tiempo y se usa CPU.
+  const conLimite = (promesa, ms) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error('GPU sin respuesta')), ms))]);
   try {
-    return { detector: await HandLandmarker.createFromOptions(vision, opciones('GPU')), delegado: 'GPU' };
+    return { detector: await conLimite(HandLandmarker.createFromOptions(vision, opciones('GPU')), cfg.GPU_ESPERA_MS ?? 15000), delegado: 'GPU' };
   } catch {
-    return { detector: await HandLandmarker.createFromOptions(vision, opciones('CPU')), delegado: 'CPU' };  // sin WebGL
+    return { detector: await HandLandmarker.createFromOptions(vision, opciones('CPU')), delegado: 'CPU' };  // sin WebGL o GPU lenta
   }
 }
 

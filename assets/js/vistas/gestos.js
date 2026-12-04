@@ -51,18 +51,10 @@ export function crearVistaGestos({ raiz }) {
     if (tipo) el.dataset.tipo = tipo; else delete el.dataset.tipo;
   }
 
-  function pintarManos(resultado) {
-    for (const lado of ['izquierda', 'derecha']) {
-      const m = resultado?.[lado];
-      const suf = lado === 'izquierda' ? 'Izquierda' : 'Derecha';
-      if (!m) { $(`gesto${suf}`).textContent = '—'; $(`datos${suf}`).textContent = 'Sin detectar'; continue; }
-      $(`gesto${suf}`).textContent = nombreGesto(m.gesto);
-      const r = m.rasgos;
-      const dedos = ['pulgar', 'indice', 'medio', 'anular', 'menique'].map((d) => (r.dedos[d] === 'estirado' ? '1' : r.dedos[d] === 'doblado' ? '0' : '·')).join('');
-      $(`datos${suf}`).textContent = lado === 'izquierda'
-        ? `Inclinación ${f1(r.inclinacion)}° · cabeceo ${f1(r.cabeceo)} · dedos ${dedos}`
-        : `Forma ${m.forma.toLowerCase()} · pinza ${f1(r.pinza)} · dedos ${dedos}`;
-    }
+  /** Resumen de cada mano para el detalle del paso 1. */
+  function resumenManos(resultado) {
+    const lado = (m, n) => (m ? `${n}: ${nombreGesto(m.gesto).toLowerCase()}` : `${n}: —`);
+    return `${lado(resultado?.izquierda, 'izq')} · ${lado(resultado?.derecha, 'der')}`;
   }
 
   function alFotograma(manos, ahora) {
@@ -77,12 +69,11 @@ export function crearVistaGestos({ raiz }) {
     controlador.actualizar(resultado, ahora);
     if (ahora - s.ultimaUi > 100) {
       s.ultimaUi = ahora;
-      pintarManos(resultado);
       const c = resultado.candidato;
       candidato(c === 'NEUTRO' ? '' : nombreGesto(c), c === 'AMBOS_PUNOS' ? 'detener' : '');
       const valido = MAPA_GESTOS.some((g) => g.gesto === c);
       fuente.pasoGesto(c, {
-        detalle: !controlador.armado ? 'Desarmado: no se envía' : valido ? 'Mantén 250 ms para enviar' : resultado.motivo,
+        detalle: `${!controlador.armado ? 'Desarmado' : valido ? 'Mantén 250 ms' : resultado.motivo} · ${resumenManos(resultado)}`,
         tono: c === 'AMBOS_PUNOS' ? 'mal' : valido ? (controlador.armado ? 'bien' : 'espera') : 'neutro',
       });
     }
@@ -102,30 +93,36 @@ export function crearVistaGestos({ raiz }) {
     pintarCamara(false, { cargando: true });
     fuente.indicadorLocal('espera', 'Iniciando…');
     try {
-      if (!s.detector) {
-        $('chipModelo').textContent = `Cargando MediaPipe ${MP.VERSION}…`;
-        const { detector, delegado } = await crearDetector(MP);
-        s.detector = detector;
-        $('chipModelo').textContent = `MediaPipe ${MP.VERSION} · ${delegado}`;
-        log('ok', `Hand Landmarker listo (modo VIDEO, ${MP.NUM_MANOS} manos, ${delegado}).`);
-      }
+      // 1) Primero la cámara: se enciende de inmediato aunque el modelo tarde en descargarse.
       s.camara = await abrirCamara($('video'));
       $('lienzo').style.aspectRatio = `${s.camara.ancho} / ${s.camara.alto}`;
-      fuente.pasoGesto('NEUTRO', { detalle: 'Cámara activa' });
       Object.assign($('canvas'), { width: s.camara.ancho, height: s.camara.alto });
+      $('lienzo').dataset.activo = 'true';
+      log('ok', `Cámara activa (${s.camara.ancho}×${s.camara.alto}). El video no sale del navegador.`);
+      // 2) Después el modelo de manos (la primera vez descarga ~10 MB; luego queda en caché).
+      if (!s.detector) {
+        fuente.indicadorLocal('espera', 'Cargando modelo…');
+        fuente.pasoGesto('SIN_MANOS', { detalle: `Cargando el modelo de manos (MediaPipe ${MP.VERSION})…`, tono: 'espera' });
+        const { detector, delegado } = await crearDetector(MP);
+        s.detector = detector;
+        log('ok', `Hand Landmarker listo (modo VIDEO, ${MP.NUM_MANOS} manos, ${delegado}).`);
+      }
+      if (!s.camara) return;                         // la cerraron mientras cargaba
       s.ciclo = iniciarCiclo({
         video: $('video'), detector: s.detector, alFotograma,
         alError: (e) => { log('error', `Falló la inferencia: ${e.message}`); cerrarCamara('Error del detector'); },
       });
       pintarCamara(true);
       fuente.indicadorLocal('bien', `Activa · ${s.camara.ancho}×${s.camara.alto}`);
-      log('ok', `Cámara activa (${s.camara.ancho}×${s.camara.alto}). El video no sale del navegador.`);
+      fuente.pasoGesto('NEUTRO', { detalle: 'Cámara y modelo listos' });
     } catch (e) {
-      if (!s.detector) $('chipModelo').textContent = 'Modelo no disponible';
+      s.camara?.cerrar(); s.camara = null;
       pintarCamara(false);
       fuente.indicadorLocal('mal', 'Error');
-      log('error', e.message);
-      avisar('error', e.message);
+      const texto = e?.message || 'No se pudo iniciar la cámara o el modelo.';
+      fuente.pasoGesto('SIN_MANOS', { detalle: texto, tono: 'mal' });
+      log('error', texto);
+      avisar('error', texto);
     }
   }
 
@@ -137,7 +134,7 @@ export function crearVistaGestos({ raiz }) {
     if (controlador.estado !== 'DESARMADO') controlador.desarmar(motivo);
     pintarCamara(false);
     candidato('');
-    pintarManos(null);
+    fuente.pasoGesto('SIN_MANOS', { detalle: 'Cámara apagada' });
     fuente.indicadorLocal('neutro', 'Apagada');
     log('aviso', motivo);
   }
