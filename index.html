@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 <link href="assets/css/estilos.css?v=2026-11-23e" rel="stylesheet">
-<link href="assets/css/fuentes.css?v=2026-12-03f" rel="stylesheet">
+<link href="assets/css/fuentes.css?v=2026-12-03h" rel="stylesheet">
 <script type="module" src="assets/js/main.js"></script>
 </head>
 <body>
@@ -281,6 +281,12 @@
           <h3 id="titFlujoG" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-flujo"/></svg>Gesto › solicitud › evento</h3>
           <span class="fuente-estado" data-f="estado" data-estado="DESARMADO" role="status">DESARMADO</span>
         </header>
+        <ul class="chips-estado list-unstyled" aria-label="Estado de conexión">
+          <li class="chip-ind" data-indicador-mini="ws" data-tono="neutro"><i></i>WSS <b data-f="miniWs">—</b></li>
+          <li class="chip-ind" data-indicador-mini="api" data-tono="neutro"><i></i>API <b data-f="miniApi">—</b></li>
+          <li class="chip-ind" data-indicador-mini="rds" data-tono="neutro"><i></i>RDS <b data-f="miniRds">—</b></li>
+          <li class="chip-ind" data-f="indLocal" data-tono="neutro"><i></i>Cámara <b data-f="indLocalTexto">Apagado</b></li>
+        </ul>
         <ol class="pasos list-unstyled">
           <li class="paso" data-f="pasoGesto" data-tono="neutro">
             <div class="paso-figura" data-f="pasoGestoFig" aria-hidden="true"></div>
@@ -295,12 +301,6 @@
             <div class="paso-texto"><p class="paso-etq"><b>3</b> Evento WSS</p><p class="paso-valor" data-f="flujoWs" aria-live="polite">—</p><p class="paso-det" data-f="flujoWsDet">Esperando eventos</p></div>
           </li>
         </ol>
-        <ul class="chips-estado list-unstyled" aria-label="Estado de conexión">
-          <li class="chip-ind" data-indicador-mini="ws" data-tono="neutro"><i></i>WSS <b data-f="miniWs">—</b></li>
-          <li class="chip-ind" data-indicador-mini="api" data-tono="neutro"><i></i>API <b data-f="miniApi">—</b></li>
-          <li class="chip-ind" data-indicador-mini="rds" data-tono="neutro"><i></i>RDS <b data-f="miniRds">—</b></li>
-          <li class="chip-ind" data-f="indLocal" data-tono="neutro"><i></i>Cámara <b data-f="indLocalTexto">Apagado</b></li>
-        </ul>
         <p class="nota mb-0">Un 201 o un evento WSS confirman que la API registró y difundió la orden, <strong>no</strong> que el vehículo físico la ejecutó.</p>
       </section>
 
@@ -363,6 +363,12 @@
           <h3 id="titFlujoS" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-flujo"/></svg>Gesto › solicitud › evento</h3>
           <span class="fuente-estado" data-f="estado" data-estado="DESARMADO" role="status">DESARMADO</span>
         </header>
+        <ul class="chips-estado list-unstyled" aria-label="Estado de conexión">
+          <li class="chip-ind" data-indicador-mini="ws" data-tono="neutro"><i></i>WSS <b data-f="miniWs">—</b></li>
+          <li class="chip-ind" data-indicador-mini="api" data-tono="neutro"><i></i>API <b data-f="miniApi">—</b></li>
+          <li class="chip-ind" data-indicador-mini="rds" data-tono="neutro"><i></i>RDS <b data-f="miniRds">—</b></li>
+          <li class="chip-ind" data-f="indLocal" data-tono="neutro"><i></i>Sensores <b data-f="indLocalTexto">Apagado</b></li>
+        </ul>
         <ol class="pasos list-unstyled">
           <li class="paso" data-f="pasoGesto" data-tono="neutro">
             <div class="paso-figura" data-f="pasoGestoFig" aria-hidden="true"></div>
@@ -377,12 +383,6 @@
             <div class="paso-texto"><p class="paso-etq"><b>3</b> Evento WSS</p><p class="paso-valor" data-f="flujoWs" aria-live="polite">—</p><p class="paso-det" data-f="flujoWsDet">Esperando eventos</p></div>
           </li>
         </ol>
-        <ul class="chips-estado list-unstyled" aria-label="Estado de conexión">
-          <li class="chip-ind" data-indicador-mini="ws" data-tono="neutro"><i></i>WSS <b data-f="miniWs">—</b></li>
-          <li class="chip-ind" data-indicador-mini="api" data-tono="neutro"><i></i>API <b data-f="miniApi">—</b></li>
-          <li class="chip-ind" data-indicador-mini="rds" data-tono="neutro"><i></i>RDS <b data-f="miniRds">—</b></li>
-          <li class="chip-ind" data-f="indLocal" data-tono="neutro"><i></i>Sensores <b data-f="indLocalTexto">Apagado</b></li>
-        </ul>
         <p class="nota mb-0">Un 201 o un evento WSS confirman que la API registró y difundió la orden, <strong>no</strong> que el vehículo físico la ejecutó.</p>
       </section>
 

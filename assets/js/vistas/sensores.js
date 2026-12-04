@@ -126,7 +126,7 @@ export function crearVistaSensores({ raiz }) {
     fuente.pasoGesto(k, {
       detalle: s.esperaNeutral && k !== 'NEUTRO' ? 'Tras una sacudida: vuelve a neutral'
         : !controlador.armado ? 'Desarmado: no se envía'
-          : valido ? `Sostén 250 ms · β ${f1(rel.avance, '°')} γ ${f1(rel.orugas, '°')} α ${f1(rel.cabina, '°')}`
+          : valido ? 'Sostén 250 ms para enviar'
             : motivo,
       tono: k === 'CONFLICTO' || k === 'INVALIDO' ? 'mal' : valido ? (controlador.armado ? 'bien' : 'espera') : 'neutro',
     });
