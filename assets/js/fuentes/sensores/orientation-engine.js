@@ -56,7 +56,7 @@ export function calibrar(m, cfg) {
 /** Ángulos relativos a la neutral, ya con el signo de «delante», «derecha» e «izquierda» de la configuración. */
 export function relativos(m, cal, cfg) {
   return {
-    avance: cfg.SIGNO_AVANCE * normalizarAngulo(m.beta - cal.beta),   // + = hacia delante
+    avance: cfg.SIGNO_AVANCE * normalizarAngulo(m.beta - cal.beta),   // + = AVANZAR (inclinar hacia atrás)
     orugas: cfg.SIGNO_ORUGAS * normalizarAngulo(m.gamma - cal.gamma), // + = a la derecha
     cabina: cfg.SIGNO_CABINA * diferenciaCircular(cal.alpha, m.alpha), // + = a la izquierda
   };

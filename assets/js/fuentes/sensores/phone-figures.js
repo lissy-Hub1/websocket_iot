@@ -24,8 +24,8 @@ function telefono(transform = '', perspectiva = null) {
 const flecha = (trazo, punta) => el('g', { class: 'fig-flecha' }, el('path', { d: trazo }), el('path', { d: punta, class: 'fig-flecha-punta' }));
 
 const FIGURAS = {
-  TEL_ADELANTE: () => [telefono('', 44), flecha('M84 22 Q94 46 84 70', 'M78 65 L84 73 L90 65')],
-  TEL_ATRAS: () => [telefono('', 44), flecha('M84 70 Q94 46 84 22', 'M78 27 L84 19 L90 27')],
+  TEL_ADELANTE: () => [telefono('', 44), flecha('M84 70 Q94 46 84 22', 'M78 27 L84 19 L90 27')],
+  TEL_ATRAS: () => [telefono('', 44), flecha('M84 22 Q94 46 84 70', 'M78 65 L84 73 L90 65')],
   TEL_ORUGAS_IZQUIERDA: () => [telefono('rotate(-24 50 50)'), flecha('M70 10 Q50 2 30 10', 'M34 4 L27 11 L36 15')],
   TEL_ORUGAS_DERECHA: () => [telefono('rotate(24 50 50)'), flecha('M30 10 Q50 2 70 10', 'M66 4 L73 11 L64 15')],
   TEL_CABINA_IZQUIERDA: () => [telefono('', 44), flecha('M78 84 A34 12 0 0 1 22 84', 'M27 78 L20 85 L28 90')],

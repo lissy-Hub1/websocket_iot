@@ -32,27 +32,17 @@ export function crearVistaGestos({ raiz }) {
 
   const controlador = crearControlador({
     cfg: C.CONTROL, claveDetener: 'AMBOS_PUNOS', candidatosParo: ['AMBOS_PUNOS'],
-    resolver: fuente.resolverCon(() => controlador),
+    resolver: fuente.resolver,
     enviar: fuente.enviar,
     alEvento: (e) => {
       fuente.alEventoControl(e, { refrescar });
       if (e.tipo === 'detener') candidato('DETENER', 'detener');
     },
   });
+  controlador.cambiarModo('REAL');               // sin modo local: todo se envía a la API
 
   function refrescar() {
-    const snap = controlador.instantanea();
-    fuente.pintarEstado(snap);
-    const armado = snap.estado !== 'DESARMADO' && snap.estado !== 'ERROR';
-    const b = $('armar');
-    b.setAttribute('aria-pressed', String(armado));
-    b.querySelector('span').textContent = armado ? 'Desarmar' : (snap.estado === 'ERROR' ? 'Rearmar' : 'Armar');
-    const nota = snap.modo === 'REAL' && !fuente.puedeReal() && snap.estado === 'DESARMADO'
-      ? `Envío real no disponible: ${fuente.motivoNoReal()}`
-      : snap.estado === 'ERROR' ? 'Hubo un fallo: se desarmó. Revisa la consola y vuelve a armar a mano.'
-        : snap.modo === 'LOCAL' ? 'Modo local: los gestos se simulan, no se envía nada. Esc = DETENER.'
-          : 'Envío real: cada gesto estable hace un POST a la API. Esc = DETENER.';
-    $('notaControl').textContent = nota;
+    fuente.pintarEstado(controlador.instantanea());
   }
 
   function candidato(texto, tipo = '') {
@@ -90,7 +80,11 @@ export function crearVistaGestos({ raiz }) {
       pintarManos(resultado);
       const c = resultado.candidato;
       candidato(c === 'NEUTRO' ? '' : nombreGesto(c), c === 'AMBOS_PUNOS' ? 'detener' : '');
-      fuente.resaltar(c);
+      const valido = MAPA_GESTOS.some((g) => g.gesto === c);
+      fuente.pasoGesto(c, {
+        detalle: !controlador.armado ? 'Desarmado: no se envía' : valido ? 'Mantén 250 ms para enviar' : resultado.motivo,
+        tono: c === 'AMBOS_PUNOS' ? 'mal' : valido ? (controlador.armado ? 'bien' : 'espera') : 'neutro',
+      });
     }
   }
 
@@ -117,6 +111,7 @@ export function crearVistaGestos({ raiz }) {
       }
       s.camara = await abrirCamara($('video'));
       $('lienzo').style.aspectRatio = `${s.camara.ancho} / ${s.camara.alto}`;
+      fuente.pasoGesto('NEUTRO', { detalle: 'Cámara activa' });
       Object.assign($('canvas'), { width: s.camara.ancho, height: s.camara.alto });
       s.ciclo = iniciarCiclo({
         video: $('video'), detector: s.detector, alFotograma,
@@ -169,19 +164,15 @@ export function crearVistaGestos({ raiz }) {
     $('notaCalibracion').textContent = `Calibrado: inclinación neutra ${i.inclinacion.toFixed(1)}°, cabeceo ${i.cabeceo.toFixed(2)}.`;
     log('ok', `Calibración guardada (mano izquierda neutra ${i.inclinacion.toFixed(1)}°).`);
   });
-  for (const radio of raiz.querySelectorAll('input[name="modoG"]')) {
-    radio.addEventListener('change', () => controlador.cambiarModo(radio.value));
-  }
   $('armar').addEventListener('click', () => {
     const snap = controlador.instantanea();
     if (snap.estado !== 'DESARMADO' && snap.estado !== 'ERROR') { controlador.desarmar('Desarmado manual'); return; }
     if (!s.camara) { avisar('error', 'Inicia la cámara antes de armar.'); return; }
-    if (snap.modo === 'REAL' && !fuente.puedeReal()) { avisar('error', `No se puede armar el envío real: ${fuente.motivoNoReal()}`); return; }
+    if (!fuente.puedeEnviar()) { avisar('error', `No se puede armar: ${fuente.motivoNoEnvio()}`); return; }
     controlador.armar();
   });
   const pedirDetener = (origen) => { controlador.detener(origen); avisar('info', 'DETENER solicitado.'); };
   for (const b of fuente.todos('detener')) b.addEventListener('click', () => pedirDetener('Botón DETENER'));
-  for (const b of fuente.todos('detenerRapido')) b.addEventListener('click', () => pedirDetener('Botón DETENER (barra en vivo)'));
   document.addEventListener('keydown', (e) => {
     if (raiz.hidden || e.repeat || e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     e.preventDefault();
@@ -203,7 +194,7 @@ export function crearVistaGestos({ raiz }) {
     fijarWs(nuevo) {
       const antes = comun.ws;
       fuente.fijarWs(nuevo);
-      if (antes === 'en_linea' && nuevo !== 'en_linea' && controlador.modo === 'REAL' && ['ARMADO', 'ENVIANDO'].includes(controlador.estado)) {
+      if (antes === 'en_linea' && nuevo !== 'en_linea' && ['ARMADO', 'ENVIANDO'].includes(controlador.estado)) {
         controlador.fallar('Se perdió el WebSocket');
         avisar('error', 'Se perdió el WebSocket: se desarmó y se pidió DETENER.');
       }
@@ -211,7 +202,7 @@ export function crearVistaGestos({ raiz }) {
     },
     fijarSalud(salud) {
       fuente.fijarSalud(salud);
-      if (salud.api !== 'disponible' && controlador.modo === 'REAL' && ['ARMADO', 'ENVIANDO'].includes(controlador.estado)) controlador.fallar('La API no responde');
+      if (salud.api !== 'disponible' && ['ARMADO', 'ENVIANDO'].includes(controlador.estado)) controlador.fallar('La API no responde');
       refrescar();
     },
     /** Al salir de la vista: desarma (DETENER si había movimiento) y apaga la cámara. */

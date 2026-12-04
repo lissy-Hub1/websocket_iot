@@ -27,9 +27,9 @@ test('neutral y pequeñas variaciones dentro de la zona muerta = NEUTRO', () => 
   assert.equal(ver(m({ beta: 35 - 8, gamma: 6, alpha: 10 + 10 })), 'NEUTRO');
 });
 
-test('inclinar hacia delante/atrás = AVANZAR/RETROCEDER (beta relativo)', () => {
-  assert.equal(ver(m({ beta: 35 - 20 })), 'TEL_ADELANTE');
-  assert.equal(ver(m({ beta: 35 + 20 })), 'TEL_ATRAS');
+test('inclinar hacia atrás = AVANZAR y hacia delante = RETROCEDER (beta relativo)', () => {
+  assert.equal(ver(m({ beta: 35 + 20 })), 'TEL_ADELANTE');
+  assert.equal(ver(m({ beta: 35 - 20 })), 'TEL_ATRAS');
 });
 
 test('inclinar a los lados = giro de orugas (gamma relativo)', () => {
@@ -52,8 +52,8 @@ test('límite exacto e histéresis: entra en la zona y sale hasta zona − hist�
 });
 
 test('dos ejes inclinados por igual = CONFLICTO; uno dominante gana', () => {
-  assert.equal(ver(m({ beta: 35 - 20, gamma: 17 })), 'CONFLICTO');
-  assert.equal(ver(m({ beta: 35 - 30, gamma: 11 })), 'TEL_ADELANTE');
+  assert.equal(ver(m({ beta: 35 + 20, gamma: 17 })), 'CONFLICTO');
+  assert.equal(ver(m({ beta: 35 + 30, gamma: 11 })), 'TEL_ADELANTE');
 });
 
 test('valores null, atrasados, sin calibrar o casi vertical = no se envía', () => {

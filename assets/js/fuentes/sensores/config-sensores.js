@@ -8,7 +8,7 @@ export const CONFIG_SENSORES = Object.freeze({
   ORIENTACION: Object.freeze({
     // Signos: DeviceOrientation da beta + al levantar el borde superior y gamma + al bajar el borde derecho;
     // alpha crece al girar el teléfono en sentido antihorario visto desde arriba. Se validan con el teléfono real.
-    SIGNO_AVANCE: -1,             // beta relativo NEGATIVO (inclinar hacia delante) = AVANZAR
+    SIGNO_AVANCE: 1,              // beta relativo POSITIVO (inclinar hacia ATRÁS, borde superior hacia ti) = AVANZAR
     SIGNO_ORUGAS: 1,              // gamma relativo POSITIVO (inclinar a la derecha) = GIRAR_DERECHA
     SIGNO_CABINA: 1,              // alpha relativo POSITIVO (girar a la izquierda) = TORRETA_IZQUIERDA
     ZONA_AVANCE: 12,              // grados: zona muerta de avance/retroceso
@@ -46,9 +46,9 @@ export const CONFIG_SENSORES = Object.freeze({
    (DESCARGAR = «Subir brazo y abrir pala», EXCAVAR = «Bajar brazo y cerrar pala»). */
 export const MAPA_SENSORES = Object.freeze([
   { gesto: 'TEL_ADELANTE', eje: 'beta', tipo: 'movimiento', comando: 'AVANZAR', alternativas: ['ADELANTE'],
-    como: 'Inclina el teléfono hacia delante (borde superior hacia abajo)' },
-  { gesto: 'TEL_ATRAS', eje: 'beta', tipo: 'movimiento', comando: 'RETROCEDER', alternativas: ['ATRAS', 'REVERSA'],
     como: 'Inclina el teléfono hacia atrás (borde superior hacia ti)' },
+  { gesto: 'TEL_ATRAS', eje: 'beta', tipo: 'movimiento', comando: 'RETROCEDER', alternativas: ['ATRAS', 'REVERSA'],
+    como: 'Inclina el teléfono hacia delante (borde superior lejos de ti)' },
   { gesto: 'TEL_ORUGAS_IZQUIERDA', eje: 'gamma', tipo: 'movimiento', comando: 'GIRAR_IZQUIERDA', alternativas: ['ORUGAS_IZQUIERDA', 'IZQUIERDA'],
     como: 'Inclina el teléfono a la izquierda' },
   { gesto: 'TEL_ORUGAS_DERECHA', eje: 'gamma', tipo: 'movimiento', comando: 'GIRAR_DERECHA', alternativas: ['ORUGAS_DERECHA', 'DERECHA'],

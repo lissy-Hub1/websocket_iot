@@ -223,28 +223,34 @@ tests/  gestos-motor.test.mjs · controlador-gestos.test.mjs · sensores.test.mj
 ```
 
 ### Seguridad común
-- Inician **desarmadas y en modo local** (simulan, no envían). El envío real exige sesión, catálogo, API y WSS.
+- **No hay modo local:** todo gesto se envía a la API. Las vistas inician **DESARMADAS** y solo envían después de
+  pulsar **Armar** (requiere catálogo, API y WSS en línea). **Desarmar** deja de enviar y pide DETENER si había movimiento.
 - Un candidato se envía solo si se mantiene 250 ms y solo en la **transición** (nunca por muestra o fotograma).
 - Un solo movimiento activo; cambiar de dirección = DETENER y luego el nuevo comando. DETENER siempre tiene prioridad
-  (botón, `Esc`, barra fija «En ejecución» en el teléfono).
+  (botón de la barra o `Esc`).
 - **Selección exclusiva de fuente:** al cambiar de sección (Control, Gestos, Sensores…) la vista que sale se desarma,
   pide DETENER si había movimiento y apaga la cámara o los sensores.
 - Al ocultar la página, perder el WSS o fallar la API: se desarma, se intenta DETENER y hay que rearmar a mano.
   No se reproducen comandos al reconectar. Un 201 o un evento WSS **no** confirman la ejecución física.
 
+### Interfaz
+Lo principal son los tres pasos **1 Gesto/Movimiento detectado › 2 Solicitud REST (HTTP 201) › 3 Evento WSS**
+(con la correlación «coincide con tu solicitud (N ms)»). La barra **Catálogo · Armar · DETENER** queda fija abajo en el
+teléfono; el catálogo de gestos/movimientos se abre en una ventana emergente y la consola está plegada.
+
 ### Sensores (5.2)
 | Movimiento del teléfono | Candidato | Comando real | Umbral inicial |
 |---|---|---|---|
-| Inclinar hacia delante / atrás (beta relativo) | `TEL_ADELANTE` / `TEL_ATRAS` | AVANZAR / RETROCEDER | 12° |
+| Inclinar hacia **atrás** (beta relativo +) | `TEL_ADELANTE` | AVANZAR | 12° |
+| Inclinar hacia **delante** (beta relativo −) | `TEL_ATRAS` | RETROCEDER | 12° |
 | Inclinar a izquierda / derecha (gamma relativo) | `TEL_ORUGAS_*` | GIRAR_IZQUIERDA / GIRAR_DERECHA | 10° |
 | Girar sobre la mesa (alpha relativo, diferencia circular) | `TEL_CABINA_*` | TORRETA_IZQUIERDA / TORRETA_DERECHA | 15° |
 | Sacudida hacia arriba / abajo (eje vertical del mundo) | `SACUDIDA_*` | DESCARGAR / EXCAVAR (pulso 500 ms + DETENER) | 5 m/s², ventana 100–300 ms, bloqueo 800 ms |
 | Botones táctiles | `TACTIL_*` | LUCES / MUSICA | — |
-| Neutral, soltar el botón o conflicto | — | DETENER | histéresis 4° |
+| Neutral o conflicto | — | DETENER | histéresis 4° |
 
 El catálogo no tiene SUBIR_PALA/BAJAR_PALA: se usan DESCARGAR («Subir brazo y abrir pala») y EXCAVAR («Bajar brazo y
-cerrar pala»). **Habilitación mantenida:** solo se envía mientras se mantiene presionado «Mantener para mover», y hay
-que estar en neutral para habilitar. Durante una sacudida se suspende la orientación y después se exige volver a
-neutral. Sin lecturas durante 600 ms → se desarma. Los ejes se transforman si la pantalla gira; se recomienda retrato.
-Las lecturas **nunca** se envían a la red: solo comandos. En escritorio hay una **simulación local** que fuerza el modo
-local. Permisos: iOS pide autorización con el botón «Activar sensores»; Android (Chrome) no la pide. Requiere HTTPS.
+cerrar pala»). Para armar hay que activar sensores, calibrar y estar en neutral. Durante una sacudida se suspende la
+orientación y después se exige volver a neutral. Sin lecturas durante 600 ms → se desarma. Los ejes se transforman si
+la pantalla gira; se recomienda retrato. Las lecturas **nunca** se envían a la red: solo comandos. Permisos: iOS pide
+autorización con «Activar sensores»; Android (Chrome) no la pide. Requiere HTTPS.
