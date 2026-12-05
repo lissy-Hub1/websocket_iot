@@ -135,7 +135,9 @@ export function crearVistaVoz({ raiz }) {
       r = await interpretar({ idVehiculo: obtenerUnidad()?.id, proveedor: s.proveedor, wav, texto, timeoutMs: C.INTERPRETAR_MS });
     } catch (e) {
       if (mio !== s.seq) return;                               // la cancelaron mientras esperaba
-      const texto2 = e?.status === 429 ? (e.detalle || 'Cuota gratuita agotada. Espera o cambia de proveedor.') : mensajeDeError(e);
+      // El servicio de IA explica la causa en `detail` (clave inválida, modelo inexistente, cuota…): se muestra tal cual.
+      const texto2 = e?.detalle ? `${e.detalle}${e.status ? ` (HTTP ${e.status})` : ''}`
+        : e?.status === 429 ? 'Cuota gratuita agotada. Espera o cambia de proveedor.' : mensajeDeError(e);
       errorIa(texto2, { desarmar: ![400, 413].includes(e?.status) });
       return;
     }
