@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 <link href="assets/css/estilos.css?v=2026-11-23e" rel="stylesheet">
-<link href="assets/css/fuentes.css?v=2026-12-03j" rel="stylesheet">
+<link href="assets/css/fuentes.css?v=2026-12-04a" rel="stylesheet">
 <script type="module" src="assets/js/main.js"></script>
 </head>
 <body>
@@ -65,6 +65,8 @@
   <symbol id="i-mira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
   <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="21" height="16" rx="3" transform="translate(-1.5 0)"/><path d="M6 9l3 3-3 3M11 15h5"/></symbol>
   <symbol id="i-flujo" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-sensor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
 </svg>
 
@@ -79,6 +81,7 @@
     <a class="nav-enlace" href="#monitoreo" data-vista="monitoreo"><svg class="ico" aria-hidden="true"><use href="#i-actividad"/></svg><span>Monitoreo</span></a>
     <a class="nav-enlace" href="#gestos" data-vista="gestos" hidden><svg class="ico" aria-hidden="true"><use href="#i-mano"/></svg><span>Gestos</span></a>
     <a class="nav-enlace" href="#sensores" data-vista="sensores" hidden><svg class="ico" aria-hidden="true"><use href="#i-telefono"/></svg><span>Sensores</span></a>
+    <a class="nav-enlace" href="#voz" data-vista="voz" hidden><svg class="ico" aria-hidden="true"><use href="#i-micro"/></svg><span>Voz</span></a>
     <a class="nav-enlace" href="#unidades" data-vista="unidades" hidden><svg class="ico" aria-hidden="true"><use href="#i-coche"/></svg><span>Mis vehículos</span></a>
     <a class="nav-enlace" href="#administracion" data-vista="administracion" hidden><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span>Administración</span></a>
   </nav>
@@ -408,6 +411,104 @@
         </div>
         <p class="nota mb-2" data-f="vehiculoInfo">Vehículo sin cargar</p>
         <ul class="fuente-gestos list-unstyled" data-f="catalogo" aria-label="Gestos y su comando del catálogo"></ul>
+      </div>
+    </dialog>
+  </section>
+
+  <!-- ===== Vista VOZ · IA para IoT (práctica 5.3) ===== -->
+  <section class="fuente vista" id="vistaVoz" data-vista="voz" aria-labelledby="tituloVoz" tabindex="-1" hidden>
+    <header class="pagina">
+      <nav class="migas" aria-label="Ruta"><span>RIG·OS</span><svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg><span aria-current="page">Voz</span></nav>
+      <h2 id="tituloVoz" class="pagina-titulo">Control por voz con IA</h2>
+      <p class="pagina-desc">Di UNA orden («levanta el brazo», «gira a la derecha», «alto»). La IA propone el comando y tú lo confirmas.</p>
+    </header>
+    <div class="fuente-rejilla">
+      <section class="mon-tarjeta fuente-escenario voz-escenario" aria-label="Micrófono">
+        <div class="voz-escena" data-f="escena" data-estado="LISTO">
+          <canvas class="voz-onda" data-f="onda" width="600" height="120" aria-hidden="true"></canvas>
+          <button type="button" class="voz-micro" data-f="grabar" aria-label="Grabar instrucción">
+            <svg class="ico" aria-hidden="true"><use href="#i-micro"/></svg>
+          </button>
+          <p class="voz-estado" data-f="vozEstado" role="status">Listo para grabar</p>
+          <p class="voz-tiempo" data-f="tiempo" aria-hidden="true">0.0 / 8 s</p>
+        </div>
+        <div class="fuente-acciones">
+          <button type="button" class="btn boton-principal" data-f="btnGrabar"><svg class="ico" aria-hidden="true"><use href="#i-micro"/></svg><span>Grabar</span></button>
+          <button type="button" class="btn boton-secundario" data-f="btnCancelar" disabled><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg><span>Cancelar</span></button>
+        </div>
+        <fieldset class="voz-proveedor">
+          <legend>Proveedor de IA</legend>
+          <div class="voz-proveedores" data-f="proveedores"></div>
+        </fieldset>
+        <details class="voz-texto">
+          <summary>Sin micrófono: escribir una instrucción de prueba</summary>
+          <form class="voz-texto-form" data-f="formTexto">
+            <label class="visually-hidden" for="vozTexto">Instrucción escrita de prueba</label>
+            <input id="vozTexto" class="form-control" data-f="texto" maxlength="200" placeholder="Ej. sube la pala" autocomplete="off">
+            <button type="submit" class="btn boton-secundario">Interpretar</button>
+          </form>
+          <p class="nota mb-0">Entrada de <strong>prueba</strong>: se interpreta igual que la voz, pero sin audio.</p>
+        </details>
+        <p class="nota mb-0 mt-2">Tu voz se envía al proveedor de IA elegido (Google o Groq) solo para interpretarla; no se guarda. No grabes a otras personas.</p>
+      </section>
+
+      <section class="mon-tarjeta fuente-flujo" aria-labelledby="titFlujoV">
+        <header class="mon-cabecera">
+          <h3 id="titFlujoV" class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-flujo"/></svg>Voz › propuesta › solicitud › evento</h3>
+          <span class="fuente-estado" data-f="estado" data-estado="DESARMADO" role="status">DESARMADO</span>
+        </header>
+        <ul class="chips-estado list-unstyled" aria-label="Estado de conexión">
+          <li class="chip-ind" data-indicador-mini="ws" data-tono="neutro"><i></i>WSS <b data-f="miniWs">—</b></li>
+          <li class="chip-ind" data-indicador-mini="api" data-tono="neutro"><i></i>API <b data-f="miniApi">—</b></li>
+          <li class="chip-ind" data-indicador-mini="rds" data-tono="neutro"><i></i>RDS <b data-f="miniRds">—</b></li>
+          <li class="chip-ind" data-f="indLocal" data-tono="neutro"><i></i>IA <b data-f="indLocalTexto">Sin verificar</b></li>
+        </ul>
+        <ol class="pasos list-unstyled">
+          <li class="paso paso-propuesta" data-f="pasoGesto" data-tono="neutro">
+            <div class="paso-figura" data-f="pasoGestoFig" aria-hidden="true"></div>
+            <div class="paso-texto">
+              <p class="paso-etq"><b>1</b> Propuesta de la IA</p>
+              <p class="paso-valor" data-f="flujoGesto">—</p>
+              <p class="paso-det" data-f="flujoGestoDet">Graba una instrucción</p>
+              <div class="propuesta-botones" data-f="propuestaBotones" hidden>
+                <button type="button" class="btn boton-principal btn-chico" data-f="confirmar"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Confirmar</span></button>
+                <button type="button" class="btn boton-secundario btn-chico" data-f="descartar"><span>Descartar</span></button>
+              </div>
+            </div>
+          </li>
+          <li class="paso" data-f="pasoSolicitud" data-tono="neutro">
+            <div class="paso-ico" aria-hidden="true"><svg class="ico"><use href="#i-nube"/></svg></div>
+            <div class="paso-texto"><p class="paso-etq"><b>2</b> Solicitud REST</p><p class="paso-valor" data-f="flujoComando">—</p><p class="paso-det" data-f="flujoHttp">Sin solicitudes</p></div>
+          </li>
+          <li class="paso" data-f="pasoEvento" data-tono="neutro">
+            <div class="paso-ico" aria-hidden="true"><svg class="ico"><use href="#i-ws"/></svg></div>
+            <div class="paso-texto"><p class="paso-etq"><b>3</b> Evento WSS</p><p class="paso-valor" data-f="flujoWs" aria-live="polite">—</p><p class="paso-det" data-f="flujoWsDet">Esperando eventos</p></div>
+          </li>
+        </ol>
+        <p class="nota mb-0">La IA solo <strong>propone</strong>. Nada se envía sin tu confirmación, y un 201 o un evento WSS no prueban que el vehículo físico se movió.</p>
+      </section>
+
+      <div class="fuente-barra" role="group" aria-label="Control">
+        <button type="button" class="btn boton-secundario barra-cat" data-f="abrirCatalogo"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg><span>Catálogo</span></button>
+        <button type="button" class="btn boton-principal barra-armar" data-f="armar" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span>Armar</span></button>
+        <button type="button" class="btn boton-detener barra-detener" data-f="detener" aria-keyshortcuts="Escape"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>DETENER</span></button>
+      </div>
+      <p class="nota fuente-nota" data-f="notaControl">Inicia desarmado. Arma para poder confirmar propuestas; <kbd>Esc</kbd> = DETENER (sin IA).</p>
+
+      <details class="mon-tarjeta fuente-consola-tarjeta">
+        <summary class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg>Consola <button type="button" class="btn boton-secundario btn-chico ms-auto" data-f="limpiar">Limpiar</button></summary>
+        <ol class="fuente-consola" data-f="consola" aria-live="polite" aria-relevant="additions"></ol>
+      </details>
+    </div>
+
+    <dialog class="dialogo fuente-dialogo" data-f="dlgCatalogo" aria-labelledby="titCatV">
+      <div class="dialogo-contenido">
+        <div class="dialogo-cabecera">
+          <h2 id="titCatV">Qué puedes decir</h2>
+          <button type="button" class="dialogo-cerrar" data-f="cerrarCatalogo" aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+        </div>
+        <p class="nota mb-2" data-f="vehiculoInfo">Vehículo sin cargar</p>
+        <ul class="fuente-gestos list-unstyled" data-f="catalogo" aria-label="Frases y su comando del catálogo"></ul>
       </div>
     </dialog>
   </section>

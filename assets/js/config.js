@@ -47,6 +47,9 @@ export const RUTAS = Object.freeze({
   iniciarDemo: (id, idDemo) => `/vehiculos/${id}/demos/${idDemo}/iniciar`,
   cancelarDemo: (id) => `/vehiculos/${id}/demos/cancelar`,
   websocket: (id) => `/ws/vehiculos/${id}`,
+  // 5.3: servicio auxiliar de IA (propone, no ejecuta)
+  vozEstado: () => '/voice/estado',
+  vozInterpretar: () => '/voice/interpret',
 });
 
 export function problemaDeConfiguracion(protocoloPagina = globalThis.location?.protocol) {

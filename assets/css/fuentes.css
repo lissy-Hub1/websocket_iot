@@ -284,3 +284,68 @@
   .fuente:not([hidden]) .fuente-barra { padding: .3rem; }
   .fuente-barra .btn { min-height: 42px; height: 42px; }
 }
+
+/* =========================================================================
+   Voz con IA (práctica 5.3)
+   ========================================================================= */
+/* Menú del Administrador con 7 secciones: en el teléfono, 4 columnas con ícono arriba. */
+@media (max-width: 767.98px) {
+  .navegacion:has(.nav-enlace[data-vista="administracion"]:not([hidden])):has(.nav-enlace[data-vista="voz"]:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .navegacion:has(.nav-enlace[data-vista="administracion"]:not([hidden])):has(.nav-enlace[data-vista="voz"]:not([hidden])) .nav-enlace {
+    flex-direction: column; gap: .1rem; min-height: 46px; padding: .25rem .15rem; font-size: .66rem; line-height: 1.1;
+  }
+}
+.voz-escena {
+  position: relative; display: grid; place-items: center; gap: .3rem; min-height: 210px; padding: 1rem .8rem;
+  border-radius: 14px; border: 1px solid var(--linea-2); background: radial-gradient(circle at 50% 45%, #2A2066, #130E2C 75%); overflow: hidden;
+}
+.voz-onda { position: absolute; inset: auto 0 50% 0; width: 100%; height: 90px; transform: translateY(50%); opacity: .55; pointer-events: none; }
+.voz-micro {
+  position: relative; z-index: 1; width: 92px; height: 92px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: var(--grad); color: #fff; box-shadow: var(--brillo), 0 0 0 8px rgba(196, 181, 253, .08); transition: transform .15s, box-shadow .2s;
+}
+.voz-micro .ico { width: 40px; height: 40px; }
+.voz-micro:active:not(:disabled) { transform: scale(.95); }
+.voz-micro:disabled { opacity: .6; }
+.voz-escena[data-estado="GRABANDO"] .voz-micro { background: linear-gradient(135deg, #FB7185, #E11D48); animation: grabando 1.2s ease-in-out infinite; }
+.voz-escena[data-estado="INTERPRETANDO"] .voz-micro { animation: latido 1s ease-in-out infinite; }
+.voz-escena[data-estado="PROPUESTA"] .voz-micro { background: linear-gradient(135deg, #FDE68A, #F59E0B); color: #1A1340; }
+.voz-escena[data-estado="CONFIRMADO"] .voz-micro { background: linear-gradient(135deg, #34D399, #10B981); }
+@keyframes grabando { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, .6); } 50% { box-shadow: 0 0 0 18px rgba(251, 113, 133, 0); } }
+.voz-estado { position: relative; z-index: 1; margin: .3rem 0 0; font: 600 1rem var(--titulo); color: var(--tinta); text-align: center; }
+.voz-tiempo { position: relative; z-index: 1; margin: 0; font: 700 .78rem Nunito, sans-serif; color: var(--suave); font-variant-numeric: tabular-nums; }
+.voz-proveedor { margin: .7rem 0 0; padding: 0; border: 0; }
+.voz-proveedor legend { float: none; margin: 0 0 .35rem; font: 700 .66rem/1.2 Nunito, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+.voz-proveedores { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.voz-prov { display: flex; flex-direction: column; gap: .05rem; padding: .5rem .7rem; border-radius: 12px; cursor: pointer; background: rgba(12, 8, 34, .4); border: 1px solid var(--linea); }
+.voz-prov b { font: 600 .95rem var(--titulo); }
+.voz-prov span { font-size: .7rem; color: var(--tenue); }
+.btn-check:checked + .voz-prov { background: rgba(196, 181, 253, .14); border-color: var(--morado-2); box-shadow: var(--anillo); }
+.btn-check:focus-visible + .voz-prov { outline: 3px solid var(--morado-2); outline-offset: 2px; }
+.btn-check:disabled + .voz-prov { opacity: .45; cursor: not-allowed; }
+.voz-texto { margin-top: .7rem; padding: .5rem .7rem; border-radius: 12px; border: 1px dashed var(--linea-2); background: rgba(196, 181, 253, .04); }
+.voz-texto summary { cursor: pointer; font: 600 .86rem var(--titulo); color: var(--morado-texto); }
+.voz-texto-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; margin: .5rem 0 .35rem; }
+.voz-texto-form .form-control { background: rgba(12, 8, 34, .5); border-color: var(--linea-2); color: var(--tinta); }
+.voz-texto-form .btn { min-height: 40px; }
+.propuesta-botones { display: flex; gap: .4rem; margin-top: .35rem; }
+.propuesta-botones .btn { min-height: 34px; padding: .15rem .8rem; }
+.paso-propuesta .paso-det { white-space: normal; }
+.figura-voz { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--acento, var(--morado-2)); }
+.paso-figura .figura-voz { color: rgb(var(--tono)); }
+@media (max-width: 575.98px) {
+  .voz-escena { min-height: 0; padding: .6rem; gap: .15rem; }
+  .voz-micro { width: 68px; height: 68px; }
+  .voz-micro .ico { width: 30px; height: 30px; }
+  .voz-onda { height: 60px; }
+  .voz-estado { font-size: .9rem; margin-top: .15rem; }
+  .voz-proveedor { margin-top: .5rem; }
+  .voz-prov { padding: .35rem .55rem; }
+  .voz-prov span { display: none; }
+  .voz-escenario > .nota { display: none; }
+  .voz-texto { margin-top: .5rem; padding: .35rem .6rem; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .voz-escena { min-height: 0; padding: .5rem; }
+  .voz-micro { width: 60px; height: 60px; }
+}

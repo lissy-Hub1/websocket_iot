@@ -13,6 +13,7 @@ import { iniciarAvisoInvitado } from './vistas/invitado.js';
 import { iniciarUnidades, listarOperables } from './vistas/unidades.js';
 import { crearVistaGestos } from './vistas/gestos.js';
 import { crearVistaSensores } from './vistas/sensores.js';
+import { crearVistaVoz } from './vistas/voz.js';
 import { crearConexionWs } from './conexion/websocket.js';
 import { crearMonitorSalud } from './conexion/salud.js';
 import { clasificarCatalogo, etiquetaCorta } from './dominio/catalogo.js';
@@ -64,10 +65,10 @@ function pintarVistaMonitoreo(estado = monitoreo.instantanea()) {
 
 /** Al cambiar de vista: MONITOREO se resincroniza por REST; Administración y Mis vehículos se cargan al abrirse. */
 function alCambiarVista(vista) {
-  const operacion = ['control', 'monitoreo', 'gestos', 'sensores'].includes(vista);
+  const operacion = ['control', 'monitoreo', 'gestos', 'sensores', 'voz'].includes(vista);
   $('sinUnidad').hidden = !(operacion && ID_UNIDAD == null);
   if (operacion && ID_UNIDAD == null) {
-    for (const id of ['zonaControl', 'vistaMonitoreo', 'vistaGestos', 'vistaSensores']) $(id).hidden = true;
+    for (const id of ['zonaControl', 'vistaMonitoreo', 'vistaGestos', 'vistaSensores', 'vistaVoz']) $(id).hidden = true;
   }
   // Selección exclusiva de fuente: al salir de Gestos o Sensores se desarman y piden DETENER si había movimiento.
   for (const [nombre, f] of Object.entries(fuentes)) if (nombre !== vista) f.alSalir();
@@ -291,6 +292,7 @@ function iniciarOperacion(sesion) {
   if (sesion.tipo !== 'INVITADO') {
     fuentes.gestos = crearVistaGestos({ raiz: $('vistaGestos') });
     fuentes.sensores = crearVistaSensores({ raiz: $('vistaSensores') });
+    fuentes.voz = crearVistaVoz({ raiz: $('vistaVoz') });
   }
   pintarWebSocket('desconectado', {});
   pintarSalud({ api: 'comprobando', rds: 'sin_verificar', verificado: null });

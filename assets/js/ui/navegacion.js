@@ -6,11 +6,11 @@
 const VISTAS_POR_ROL = {
   ANONIMO: ['acceso'],
   INVITADO: ['control', 'monitoreo'],
-  USUARIO: ['control', 'monitoreo', 'gestos', 'sensores', 'unidades'],
-  ADMIN: ['control', 'monitoreo', 'gestos', 'sensores', 'unidades', 'administracion'],
+  USUARIO: ['control', 'monitoreo', 'gestos', 'sensores', 'voz', 'unidades'],
+  ADMIN: ['control', 'monitoreo', 'gestos', 'sensores', 'voz', 'unidades', 'administracion'],
 };
 const TITULOS = {
-  acceso: 'Acceso', control: 'Control', monitoreo: 'Monitoreo', gestos: 'Gestos', sensores: 'Sensores', unidades: 'Mis vehículos', administracion: 'Administración',
+  acceso: 'Acceso', control: 'Control', monitoreo: 'Monitoreo', gestos: 'Gestos', sensores: 'Sensores', voz: 'Voz', unidades: 'Mis vehículos', administracion: 'Administración',
 };
 
 export function crearNavegacion({ rol = 'ANONIMO', predeterminada, alCambiar }) {

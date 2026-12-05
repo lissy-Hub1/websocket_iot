@@ -1,4 +1,4 @@
-# Vehículo IoT · CONTROL + MONITOREO + ADMINISTRACIÓN + GESTOS + SENSORES (prácticas 4.1 a 5.2)
+# Vehículo IoT · CONTROL + MONITOREO + ADMINISTRACIÓN + GESTOS + SENSORES + VOZ (prácticas 4.1 a 5.3)
 
 Aplicación web Mobile First publicada en GitHub Pages: https://lissy-hub1.github.io/websocket_iot/
 
@@ -7,6 +7,7 @@ Aplicación web Mobile First publicada en GitHub Pages: https://lissy-hub1.githu
   individuales más recientes guardados en Amazon RDS, actualizados en tiempo real.
 - **GESTOS** (`#gestos`, práctica 5.1): visión por computadora con MediaPipe; gestos de ambas manos → comandos.
 - **SENSORES** (`#sensores`, práctica 5.2): giroscopio y acelerómetro del teléfono → comandos.
+- **VOZ** (`#voz`, práctica 5.3): voz en español → IA (Gemini o Groq, en el servidor) → propuesta → confirmación → comando.
 
 Las dos vistas viven en la misma página y comparten configuración, cliente REST, **una sola sesión WSS**
 e indicadores. La API (FastAPI en AWS) está en su propio repositorio:
@@ -254,3 +255,22 @@ cerrar pala»). Para armar hay que activar sensores, calibrar y estar en neutral
 orientación y después se exige volver a neutral. Sin lecturas durante 600 ms → se desarma. Los ejes se transforman si
 la pantalla gira; se recomienda retrato. Las lecturas **nunca** se envían a la red: solo comandos. Permisos: iOS pide
 autorización con «Activar sensores»; Android (Chrome) no la pide. Requiere HTTPS.
+
+
+## Práctica 5.3 · Control por voz con IA (vista Voz)
+
+```
+Micrófono → MediaRecorder (MIME comprobado con isTypeSupported) → WAV 16 kHz mono en el navegador (≤ 8 s, ≤ 2 MB)
+  → POST /voice/interpret (servicio auxiliar en la API, Gemini o Groq) → PROPUESTA {codigo, duracion_ms}
+  → validación otra vez en el navegador contra el catálogo real → «Confirmar» (solo armado)
+  → POST /vehiculos/{id}/movimientos (origen VOZ_IA) → evento WSS
+```
+- Archivos: `assets/js/fuentes/voz/` (`audio-manager.js`, `ai-client.js`, `voice-validator.js`, `config-voz.js`) y
+  `assets/js/vistas/voz.js`; reutiliza `controlador-comandos.js`, `fuente-comun.js`, la sesión, REST y WSS.
+- Estados: DESARMADO/ARMADO del control y LISTO · GRABANDO · INTERPRETANDO · PROPUESTA · CONFIRMADO · ERROR de la voz.
+- La IA **solo propone**: cada propuesta se confirma a mano y caduca a los 20 s. Movimientos = pulso de 500–1000 ms
+  + DETENER; LUCES/MUSICA alternan; **DETENER es directo, sin IA** (botón o `Esc`).
+- Ante error de IA, 429, tiempo agotado, JSON inválido o pérdida del WSS se invalida la propuesta y se desarma;
+  nada se reenvía solo. Al ocultar la página o cambiar de sección se cancela la grabación/propuesta.
+- Sin micrófono o con permiso denegado: **entrada de texto de prueba** (claramente identificada).
+- El audio no se guarda; la página avisa que la voz se envía al proveedor elegido. No hay claves de IA en el navegador.
