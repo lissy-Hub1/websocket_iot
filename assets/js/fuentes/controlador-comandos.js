@@ -44,7 +44,11 @@ export function crearControlador({
   const emitir = (e) => alEvento({ ...e, estado, modo, activo, t: Date.now() });
   const cambiarEstado = (nuevo, motivo) => { if (estado !== nuevo) { estado = nuevo; emitir({ tipo: 'estado', motivo }); } };
   const armado = () => estado === ESTADOS.LOCAL || estado === ESTADOS.ARMADO || estado === ESTADOS.ENVIANDO;
-  const cancelarPulso = () => { clearTimeout(temporizadorPulso); temporizadorPulso = null; };
+  let finPulso = null;           // resuelve la espera de pulsoCompleto si el pulso se cancela antes de tiempo
+  const cancelarPulso = () => {
+    clearTimeout(temporizadorPulso); temporizadorPulso = null;
+    const fin = finPulso; finPulso = null; fin?.();
+  };
 
   async function solicitar(nombre, { esDetener = false, gesto = null } = {}) {
     const mio = esDetener ? ++seq : seq;
@@ -171,6 +175,19 @@ export function crearControlador({
         if (mio === seq) detener(`Fin del pulso de ${duracionMs} ms`);
       }, duracionMs);
       return true;
+    },
+
+    /** Como pulsoTemporizado, pero ESPERA a que termine: movimiento → `duracionMs` → DETENER (y espera su respuesta).
+        Sirve para encadenar pasos (secuencias de voz). Devuelve false si algo lo interrumpió (DETENER, fallo, desarme). */
+    async pulsoCompleto(gesto, duracionMs) {
+      const ok = await this.pulsoTemporizado(gesto, duracionMs);
+      if (!ok || !temporizadorPulso) return false;
+      const mio = seq;
+      cancelarPulso();                                   // el DETENER lo manda este método (no el temporizador)
+      await new Promise((r) => { finPulso = r; temporizadorPulso = setTimeout(() => { finPulso = null; r(); }, duracionMs); });
+      temporizadorPulso = null;
+      if (mio !== seq || !armado()) return false;        // un DETENER/fallo/desarme ya lo cortó
+      return detener(`Fin del pulso de ${duracionMs} ms`);
     },
 
     /** Botones táctiles de mecanismos (luces, música): pulso inmediato, sin filtro. Requiere estar armado. */

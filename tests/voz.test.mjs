@@ -86,3 +86,31 @@ test('el mapa de voz solo usa comandos del catálogo real (sin DEMO)', () => {
   for (const g of MAPA_VOZ) assert.ok(nombres.has(g.comando), g.comando);
   assert.ok(!MAPA_VOZ.some((g) => g.comando === 'DEMO_AUTO'));
 });
+
+/* ---------------- Secuencias de varias órdenes ---------------- */
+const seq = (pasos, o = {}) => base({ transcripcion: 'avanza y luego gira a la derecha', codigo: pasos[0]?.codigo ?? null, tipo: pasos[0]?.tipo ?? null, duracion_ms: pasos[0]?.duracion_ms ?? null, pasos, ...o });
+const AV = { codigo: 'AVANZAR', id_comando: 1, tipo: 'movimiento', duracion_ms: 700 };
+const GD = { codigo: 'GIRAR_DERECHA', id_comando: 4, tipo: 'movimiento', duracion_ms: 1000 };
+const LU = { codigo: 'LUCES', id_comando: 8, tipo: 'interruptor', duracion_ms: null };
+
+test('secuencia válida conserva el orden de los pasos', () => {
+  const r = validarPropuesta(seq([AV, GD, LU]), CATALOGO, RANGO);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.propuesta.pasos.map((x) => [x.codigo, x.duracionMs]), [['AVANZAR', 700], ['GIRAR_DERECHA', 1000], ['LUCES', null]]);
+  assert.equal(r.propuesta.codigo, 'AVANZAR');
+});
+
+test('respuesta de la API anterior (sin pasos) = secuencia de un paso', () => {
+  const r = validarPropuesta(base(), CATALOGO, RANGO);
+  assert.deepEqual(r.propuesta.pasos.map((x) => x.codigo), ['DESCARGAR']);
+});
+
+test('un paso inválido rechaza TODA la secuencia', () => {
+  assert.equal(ok(seq([AV, { ...GD, duracion_ms: 3000 }])), false);
+  assert.equal(ok(seq([AV, { ...GD, codigo: 'SUBIR_PALA' }])), false);
+  assert.equal(ok(seq([AV, { ...LU, codigo: 'DEMO_AUTO' }])), false);
+  assert.equal(ok(seq([AV, { ...GD, url: '/x' }])), false);
+  assert.equal(ok(seq([AV, AV, AV, AV, AV, AV])), false);           // más de 5
+  assert.equal(ok(seq([])), false);
+  assert.equal(ok(seq('AVANZAR')), false);
+});

@@ -2,6 +2,9 @@
    confirmación explícita → controlador → REST/WSS de la plataforma.
    Estados de voz: LISTO · GRABANDO · INTERPRETANDO · PROPUESTA · CONFIRMADO · ERROR (y el control DESARMADO/ARMADO).
    Seguridad: la IA solo propone; cada propuesta vigente se confirma a mano y caduca; DETENER es directo, sin IA.
+   Secuencias: una frase puede traer hasta 5 órdenes («avanza y luego gira a la derecha»). Se confirman UNA vez y se
+   ejecutan en orden (movimiento → su duración → DETENER → pausa → siguiente). DETENER, Esc, Cancelar, desarmar,
+   perder el WSS o salir de la vista cortan los pasos que falten.
    Ante error de IA, 429, tiempo agotado, JSON inválido o pérdida del WSS se invalida la propuesta y se desarma.
    Nada se reenvía solo. El audio no se guarda. */
 import { CONFIG_VOZ as C, MAPA_VOZ } from '../fuentes/voz/config-voz.js';
@@ -23,8 +26,11 @@ const NOMBRES = Object.freeze({
 const nombreGesto = (g) => NOMBRES[g] ?? g ?? '—';
 const TEXTOS = {
   LISTO: 'Listo para grabar', GRABANDO: 'Grabando… habla ahora', INTERPRETANDO: 'Interpretando con IA…',
-  PROPUESTA: 'Propuesta lista: confírmala', CONFIRMADO: 'Confirmado y enviado', ERROR: 'Error: revisa la consola',
+  PROPUESTA: 'Propuesta lista: confírmala', EJECUTANDO: 'Ejecutando la secuencia…', CONFIRMADO: 'Confirmado y enviado',
+  ERROR: 'Error: revisa la consola',
 };
+const PAUSA_ENTRE_PASOS_MS = 300;
+const dormir = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 function icono(id, clase = 'figura figura-voz') {
   const svg = document.createElementNS(NS, 'svg');
@@ -42,7 +48,7 @@ export function crearVistaVoz({ raiz }) {
     figura: (_gesto, g) => icono(ICONO_TIPO[g.tipo] ?? '#i-micro'), etiquetaLado: (g) => (g.tipo === 'detener' ? 'neutral' : g.tipo === 'pulso' ? 'tactil' : 'beta'),
   });
   const { $, log, estado: comun } = fuente;
-  const s = { voz: 'LISTO', propuesta: null, vigencia: null, seq: 0, proveedor: 'gemini', proveedores: {}, reloj: null };
+  const s = { voz: 'LISTO', propuesta: null, vigencia: null, seq: 0, ejecucion: 0, proveedor: 'gemini', proveedores: {}, reloj: null };
 
   const controlador = crearControlador({
     cfg: C.CONTROL, claveDetener: 'DETENER', resolver: fuente.resolver, enviar: fuente.enviar,
@@ -64,9 +70,10 @@ export function crearVistaVoz({ raiz }) {
     const grabando = estado === 'GRABANDO';
     $('btnGrabar').querySelector('span').textContent = grabando ? 'Finalizar' : 'Grabar';
     $('grabar').setAttribute('aria-label', grabando ? 'Finalizar grabación' : 'Grabar instrucción');
-    $('btnGrabar').disabled = estado === 'INTERPRETANDO';
-    $('grabar').disabled = estado === 'INTERPRETANDO';
-    $('btnCancelar').disabled = !['GRABANDO', 'INTERPRETANDO', 'PROPUESTA'].includes(estado);
+    const ocupado = estado === 'INTERPRETANDO' || estado === 'EJECUTANDO';
+    $('btnGrabar').disabled = ocupado;
+    $('grabar').disabled = ocupado;
+    $('btnCancelar').disabled = !['GRABANDO', 'INTERPRETANDO', 'PROPUESTA', 'EJECUTANDO'].includes(estado);
   }
   function paso1(valor, detalle, tono, { botones = false } = {}) {
     $('flujoGesto').textContent = valor;
@@ -75,6 +82,26 @@ export function crearVistaVoz({ raiz }) {
     $('propuestaBotones').hidden = !botones;
     refrescar();
   }
+  /** Lista de pasos de la secuencia; estado por paso: pendiente · curso · hecho · fallo · cancelado. */
+  function pintarSecuencia(pasos) {
+    const lista = $('secuencia');
+    lista.hidden = !pasos || pasos.length < 2;
+    lista.replaceChildren(...(pasos ?? []).map((x, i) => {
+      const li = document.createElement('li');
+      li.dataset.estado = 'pendiente';
+      const num = document.createElement('b'); num.textContent = String(i + 1);
+      const txt = document.createElement('span'); txt.textContent = nombreGesto(x.codigo);
+      const det = document.createElement('small'); det.textContent = x.duracionMs ? `${x.duracionMs} ms` : x.tipo === 'detener' ? 'paro' : 'pulso';
+      li.append(num, txt, det);
+      return li;
+    }));
+  }
+  function marcarPaso(i, estado) {
+    const li = $('secuencia').children[i];
+    if (li) li.dataset.estado = estado;
+  }
+  const resumen = (pasos) => pasos.map((x) => x.codigo).join(' › ');
+
   function figura(codigo) {
     const g = MAPA_VOZ.find((m) => m.gesto === codigo);
     $('pasoGestoFig').replaceChildren(icono(g ? ICONO_TIPO[g.tipo] : '#i-micro'));
@@ -108,6 +135,7 @@ export function crearVistaVoz({ raiz }) {
     clearTimeout(s.vigencia); s.vigencia = null;
     if (!s.propuesta) return;
     s.propuesta = null;
+    pintarSecuencia(null);
     paso1('Propuesta descartada', motivo, 'neutro');
     log('aviso', `Propuesta descartada: ${motivo}`);
   }
@@ -155,9 +183,12 @@ export function crearVistaVoz({ raiz }) {
     s.propuesta = p;
     voz('PROPUESTA');
     figura(p.codigo);
-    const dur = p.duracionMs ? ` · ${p.duracionMs} ms` : '';
-    paso1(p.codigo, `«${p.transcripcion}»${dur} · ${p.proveedor} ${(p.latenciaMs / 1000).toFixed(1)} s (total ${(total / 1000).toFixed(1)} s)`, 'espera', { botones: true });
-    log('ok', `Propuesta: ${p.codigo}${dur} por «${p.transcripcion}» (IA ${p.latenciaMs} ms, total ${total} ms). Confírmala.`);
+    const varios = p.pasos.length > 1;
+    const dur = !varios && p.duracionMs ? ` · ${p.duracionMs} ms` : '';
+    const tiempos = `${p.proveedor} ${(p.latenciaMs / 1000).toFixed(1)} s (total ${(total / 1000).toFixed(1)} s)`;
+    pintarSecuencia(p.pasos);
+    paso1(varios ? `${p.pasos.length} órdenes` : p.codigo, `«${p.transcripcion}»${dur} · ${tiempos}`, 'espera', { botones: true });
+    log('ok', `Propuesta: ${resumen(p.pasos)}${dur} por «${p.transcripcion}» (IA ${p.latenciaMs} ms, total ${total} ms). Confírmala.`);
     s.vigencia = setTimeout(() => { if (s.propuesta === p) { invalidar(`caducó a los ${C.VIGENCIA_MS / 1000} s`); voz('LISTO'); } }, C.VIGENCIA_MS);
   }
 
@@ -167,13 +198,59 @@ export function crearVistaVoz({ raiz }) {
     if (!controlador.armado) { avisar('error', 'Arma primero para poder confirmar.'); return; }
     if (!fuente.puedeEnviar()) { avisar('error', `No se puede enviar: ${fuente.motivoNoEnvio()}`); return; }
     clearTimeout(s.vigencia); s.propuesta = null;
-    voz('CONFIRMADO');
-    paso1(p.codigo, `Confirmado · «${p.transcripcion}»${p.duracionMs ? ` · pulso de ${p.duracionMs} ms + DETENER` : ''}`, 'bien');
-    log('ok', `Confirmado por la persona: ${p.codigo}`);
-    if (p.tipo === 'detener') await controlador.detener('Voz: DETENER confirmado');
-    else if (p.tipo === 'movimiento') await controlador.pulsoTemporizado(p.codigo, p.duracionMs);
-    else await controlador.comandoDirecto(p.codigo);
-    setTimeout(() => { if (s.voz === 'CONFIRMADO') voz('LISTO'); }, 1500);
+    log('ok', `Confirmado por la persona: ${resumen(p.pasos)}`);
+    if (p.pasos.length === 1) {                        // una sola orden: igual que antes
+      voz('CONFIRMADO');
+      paso1(p.codigo, `Confirmado · «${p.transcripcion}»${p.duracionMs ? ` · pulso de ${p.duracionMs} ms + DETENER` : ''}`, 'bien');
+      if (p.tipo === 'detener') await controlador.detener('Voz: DETENER confirmado');
+      else if (p.tipo === 'movimiento') await controlador.pulsoTemporizado(p.codigo, p.duracionMs);
+      else await controlador.comandoDirecto(p.codigo);
+      setTimeout(() => { if (s.voz === 'CONFIRMADO') voz('LISTO'); }, 1500);
+      return;
+    }
+    await ejecutarSecuencia(p);
+  }
+
+  /** Ejecuta los pasos en orden; cada movimiento termina con DETENER antes de pasar al siguiente. */
+  async function ejecutarSecuencia(p) {
+    const mia = ++s.ejecucion;
+    const n = p.pasos.length;
+    const sigue = () => mia === s.ejecucion && controlador.armado;
+    voz('EJECUTANDO');
+    let hechos = 0;
+    for (const [i, x] of p.pasos.entries()) {
+      if (!sigue()) break;
+      marcarPaso(i, 'curso');
+      figura(x.codigo);
+      paso1(`Paso ${i + 1} de ${n}: ${x.codigo}`, `«${p.transcripcion}»${x.duracionMs ? ` · ${x.duracionMs} ms + DETENER` : ''}`, 'espera');
+      log('info', `Paso ${i + 1}/${n}: ${x.codigo}${x.duracionMs ? ` (${x.duracionMs} ms)` : ''}`);
+      let ok;
+      if (x.tipo === 'detener') ok = await controlador.detener(`Voz: paso ${i + 1}/${n} DETENER`);
+      else if (x.tipo === 'movimiento') ok = await controlador.pulsoCompleto(x.codigo, x.duracionMs);
+      else ok = await controlador.comandoDirecto(x.codigo);
+      if (!ok || mia !== s.ejecucion) { marcarPaso(i, ok || mia !== s.ejecucion ? 'cancelado' : 'fallo'); break; }
+      marcarPaso(i, 'hecho');
+      hechos++;
+      if (i < n - 1) await dormir(PAUSA_ENTRE_PASOS_MS);
+    }
+    for (let i = hechos; i < n; i++) if ($('secuencia').children[i]?.dataset.estado === 'pendiente') marcarPaso(i, 'cancelado');
+    if (hechos === n) {
+      voz('CONFIRMADO', 'Secuencia completada');
+      paso1(`${n} órdenes`, `Completada · ${resumen(p.pasos)}`, 'bien');
+      log('ok', `Secuencia completada (${n} pasos).`);
+      setTimeout(() => { if (s.voz === 'CONFIRMADO') voz('LISTO'); }, 1500);
+    } else {
+      if (mia === s.ejecucion) s.ejecucion++;
+      if (s.voz === 'EJECUTANDO') voz('LISTO');
+      paso1('Secuencia interrumpida', `Se hicieron ${hechos} de ${n} pasos; el resto no se envió.`, 'mal');
+      log('aviso', `Secuencia interrumpida: ${hechos} de ${n} pasos.`);
+    }
+  }
+  /** Corta la secuencia en curso (los pasos que falten no se envían). */
+  function cortarSecuencia() {
+    if (s.voz !== 'EJECUTANDO') return false;
+    s.ejecucion++;
+    return true;
   }
 
   /* ---------------- grabación ---------------- */
@@ -206,6 +283,7 @@ export function crearVistaVoz({ raiz }) {
     }
   }
   function cancelar(motivo = 'Cancelado') {
+    if (cortarSecuencia()) { controlador.detener(`Secuencia cancelada: ${motivo}`); return; }
     s.seq++;
     clearInterval(s.reloj);
     audio.cancelar();
@@ -258,7 +336,7 @@ export function crearVistaVoz({ raiz }) {
   $('formTexto').addEventListener('submit', (e) => {
     e.preventDefault();
     const texto = $('texto').value.trim();
-    if (!texto) return;
+    if (!texto || s.voz === 'EJECUTANDO' || s.voz === 'INTERPRETANDO') return;
     if (s.voz === 'GRABANDO') cancelar('Grabación cancelada');
     pedirInterpretacion({ texto });
   });
@@ -268,7 +346,7 @@ export function crearVistaVoz({ raiz }) {
     if (!fuente.puedeEnviar()) { avisar('error', `No se puede armar: ${fuente.motivoNoEnvio()}`); return; }
     controlador.armar();
   });
-  const pedirDetener = (origen) => { invalidar('DETENER'); controlador.detener(origen); avisar('info', 'DETENER solicitado.'); };
+  const pedirDetener = (origen) => { cortarSecuencia(); invalidar('DETENER'); controlador.detener(origen); avisar('info', 'DETENER solicitado.'); };
   $('detener').addEventListener('click', () => pedirDetener('Botón DETENER (sin IA)'));
   document.addEventListener('keydown', (e) => {
     if (raiz.hidden || e.repeat || e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
@@ -277,7 +355,7 @@ export function crearVistaVoz({ raiz }) {
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
-    if (['GRABANDO', 'INTERPRETANDO', 'PROPUESTA'].includes(s.voz)) cancelar('Página oculta');
+    if (['GRABANDO', 'INTERPRETANDO', 'PROPUESTA', 'EJECUTANDO'].includes(s.voz)) cancelar('Página oculta');
     if (controlador.estado !== 'DESARMADO') controlador.desarmar('Página oculta');
   });
 
@@ -298,6 +376,7 @@ export function crearVistaVoz({ raiz }) {
       const antes = comun.ws;
       fuente.fijarWs(nuevo);
       if (antes === 'en_linea' && nuevo !== 'en_linea') {
+        cortarSecuencia();
         invalidar('se perdió el WebSocket');
         if (controlador.armado) { controlador.fallar('Se perdió el WebSocket'); avisar('error', 'Se perdió el WebSocket: se desarmó y se pidió DETENER.'); }
       }
@@ -306,12 +385,12 @@ export function crearVistaVoz({ raiz }) {
     fijarSalud(salud) {
       fuente.fijarSalud(salud);
       if (salud.api === 'disponible' && !iaRevisada) { iaRevisada = true; revisarIa(); }
-      if (salud.api !== 'disponible' && controlador.armado) { invalidar('la API no responde'); controlador.fallar('La API no responde'); }
+      if (salud.api !== 'disponible' && controlador.armado) { cortarSecuencia(); invalidar('la API no responde'); controlador.fallar('La API no responde'); }
       refrescar();
     },
     /** Al salir de la vista: cancela grabación/propuesta, desarma y libera el micrófono. */
     alSalir() {
-      if (['GRABANDO', 'INTERPRETANDO', 'PROPUESTA'].includes(s.voz)) cancelar('Saliste de la vista Voz');
+      if (['GRABANDO', 'INTERPRETANDO', 'PROPUESTA', 'EJECUTANDO'].includes(s.voz)) cancelar('Saliste de la vista Voz');
       if (controlador.estado !== 'DESARMADO') controlador.desarmar('Saliste de la vista Voz');
     },
   };
