@@ -103,6 +103,7 @@ export function crearFuente({ raiz, origen, mapa, figura, nombreGesto, tiempos, 
     const g = gestoDeComando(e.comando);
     const tono = g?.tipo === 'detener' ? 'mal' : e.origen && e.origen !== origen ? 'espera' : 'bien';
     const partes = [e.tipo === 'estado_inicial' ? 'estado inicial' : hace(e.recibido)];
+    if (e.simulado) partes.push('Simulador: no salió a la red');
     if (e.origen) partes.push(e.origen === origen ? 'origen esta vista' : `origen ${e.origen}`);
     if (e.codigo != null) partes.push(`código ${e.codigo}`);
     if (e.coincide != null) partes.push(`coincide con tu solicitud (${e.coincide} ms)`);
@@ -145,7 +146,7 @@ export function crearFuente({ raiz, origen, mapa, figura, nombreGesto, tiempos, 
   function mostrarCorrelacion(e) {
     const ms = Math.round(e.t - estado.correlacion.t);
     evento(e, { coincide: ms });
-    log('evento', `WSS movimiento · ${e.comando} (código ${e.codigo}) · coincide con tu solicitud (${ms} ms)`);
+    log('evento', `${e.simulado ? 'Simulador (sin red)' : 'WSS'} movimiento · ${e.comando} (código ${e.codigo}) · coincide con tu solicitud (${ms} ms)`);
     estado.correlacion = null;
   }
 
@@ -164,8 +165,8 @@ export function crearFuente({ raiz, origen, mapa, figura, nombreGesto, tiempos, 
       case 'aceptado': {
         const r = e.respuesta ?? {};
         const ms = Math.round(performance.now() - estado.tSolicitud);
-        solicitud(r.comando ?? e.comando, `HTTP 201 Creado · ${ms} ms · notificados ${r.notificados ?? '—'}`, 'bien');
-        log('ok', `HTTP 201: ${r.comando ?? e.comando} registrado (id_comando ${r.id_comando ?? '—'})`);
+        solicitud(r.comando ?? e.comando, r.simulado ? 'Simulador · respuesta local, sin petición HTTP' : `HTTP 201 Creado · ${ms} ms · notificados ${r.notificados ?? '—'}`, 'bien');
+        log('ok', r.simulado ? `Simulador: ${r.comando ?? e.comando} aplicado al gemelo (no se envió)` : `HTTP 201: ${r.comando ?? e.comando} registrado (id_comando ${r.id_comando ?? '—'})`);
         estado.correlacion = { id_comando: r.id_comando, fecha_hora: r.fecha_hora, t: estado.tSolicitud };
         const previo = estado.eventos.find((ev) => coincide(ev, estado.correlacion));
         if (previo) mostrarCorrelacion(previo);
@@ -238,7 +239,7 @@ export function crearFuente({ raiz, origen, mapa, figura, nombreGesto, tiempos, 
         estado.eventos = [ev, ...estado.eventos].slice(0, 10);
         if (coincide(ev, estado.correlacion)) { mostrarCorrelacion(ev); return; }
         evento(ev);
-        if (!raiz.hidden) log('evento', `WSS movimiento · ${e.comando} (código ${e.codigo})${e.origen ? ` · origen ${e.origen}` : ''}`);
+        if (!raiz.hidden) log('evento', `${e.simulado ? 'Simulador (sin red)' : 'WSS'} movimiento · ${e.comando} (código ${e.codigo})${e.origen ? ` · origen ${e.origen}` : ''}`);
       } else if (e.tipo === 'estado_inicial' && e.comando) {
         evento(e);
       }

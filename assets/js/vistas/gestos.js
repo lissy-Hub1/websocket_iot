@@ -203,6 +203,10 @@ export function crearVistaGestos({ raiz }) {
       refrescar();
     },
     /** Al salir de la vista: desarma (DETENER si había movimiento) y apaga la cámara. */
+    /** 5.4: cambio Simulador/Real o DETENER del gemelo: desarma (y pide DETENER) sin cerrar cámara ni sensores. */
+    desarmar(motivo) {
+      if (controlador.estado !== 'DESARMADO') controlador.desarmar(motivo);
+    },
     alSalir() {
       if (controlador.estado !== 'DESARMADO') controlador.desarmar('Saliste de la vista Gestos');
       if (s.camara) cerrarCamara('Cámara cerrada al salir de Gestos');

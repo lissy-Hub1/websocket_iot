@@ -389,6 +389,11 @@ export function crearVistaVoz({ raiz }) {
       refrescar();
     },
     /** Al salir de la vista: cancela grabación/propuesta, desarma y libera el micrófono. */
+    /** 5.4: cambio Simulador/Real o DETENER del gemelo: desarma (y pide DETENER) sin cerrar cámara ni sensores. */
+    desarmar(motivo) {
+      if (['GRABANDO', 'INTERPRETANDO', 'PROPUESTA', 'EJECUTANDO'].includes(s.voz)) cancelar(motivo);
+      if (controlador.estado !== 'DESARMADO') controlador.desarmar(motivo);
+    },
     alSalir() {
       if (['GRABANDO', 'INTERPRETANDO', 'PROPUESTA', 'EJECUTANDO'].includes(s.voz)) cancelar('Saliste de la vista Voz');
       if (controlador.estado !== 'DESARMADO') controlador.desarmar('Saliste de la vista Voz');

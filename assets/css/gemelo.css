@@ -1,0 +1,155 @@
+/* Práctica 5.4 · Panel del gemelo digital, integrado a «Noche morada» (usa los tokens de estilos.css).
+   Un solo panel se mueve a la ranura de la vista activa. En CONTROL horizontal comparte la pantalla con el
+   control tipo Xbox (que se achica, no cambia de forma); en vertical queda arriba del control. */
+
+.gemelo {
+  --g-alto: clamp(220px, 34vh, 360px);
+  position: relative; display: flex; flex-direction: column; gap: .6rem; min-width: 0;
+  padding: .75rem; border-radius: 22px;
+  background: var(--vidrio); border: 1px solid var(--linea); box-shadow: var(--sombra-2);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.gemelo[data-modo="REAL"] { border-color: rgba(249, 168, 212, .55); box-shadow: var(--sombra-2), 0 0 0 1px rgba(249, 168, 212, .25), 0 0 32px -10px rgba(244, 114, 182, .55); }
+
+/* ---- Cabecera: título · Simulador/Real · plegar ---- */
+.gemelo-cabecera { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.gemelo-titulo { display: flex; align-items: center; gap: .45rem; margin: 0; min-width: 0; font: 600 1rem/1.2 var(--titulo); color: var(--tinta); }
+.gemelo-titulo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gemelo-titulo .ico { width: 20px; height: 20px; color: var(--morado-2); flex: none; }
+.gemelo-modo { display: inline-flex; margin-left: auto; padding: 3px; border-radius: 99px; background: rgba(12, 8, 34, .55); border: 1px solid var(--linea); flex: none; }
+.gemelo-modo button {
+  min-height: 32px; padding: 0 .85rem; border: 0; border-radius: 99px; background: none;
+  font: 700 .8rem/1 Nunito, sans-serif; color: var(--suave); transition: background-color .18s ease, color .18s ease;
+}
+.gemelo-modo button[aria-pressed="true"] { color: #fff; background: var(--grad); box-shadow: var(--brillo); }
+.gemelo[data-modo="REAL"] .gemelo-modo [data-g="modoReal"] { background: linear-gradient(135deg, #F472B6, var(--mal-oscuro)); }
+.gemelo-modo button:focus-visible, .gemelo-icono:focus-visible, .gemelo-detener:focus-visible { outline: 0; box-shadow: var(--anillo); }
+.gemelo-icono {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%;
+  border: 1px solid var(--linea); background: rgba(196, 181, 253, .08); color: var(--suave);
+}
+.gemelo-icono .ico { width: 16px; height: 16px; transition: transform .2s ease; }
+.gemelo[data-plegado="true"] .gemelo-icono .ico { transform: rotate(180deg); }
+.gemelo[data-plegado="true"] .gemelo-cuerpo { display: none; }
+
+/* ---- Escena 3D ---- */
+.gemelo-cuerpo { display: flex; flex-direction: column; gap: .6rem; min-height: 0; flex: 1 1 auto; }
+.gemelo-escena {
+  position: relative; height: var(--g-alto); min-height: 160px; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, #3A2A86 0%, #1E1650 55%, #140E33 100%);
+  border: 1px solid var(--linea);
+}
+.gemelo-lienzo, .gemelo-lienzo canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gemelo-lienzo canvas { touch-action: none; cursor: grab; }
+.gemelo-lienzo canvas:active { cursor: grabbing; }
+.gemelo-hud { position: absolute; left: .5rem; right: .5rem; display: flex; flex-wrap: wrap; gap: .35rem; pointer-events: none; }
+.gemelo-hud-arriba { top: .5rem; }
+.g-chip {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 24px; padding: .1rem .6rem; border-radius: 99px;
+  font: 700 .72rem/1.2 Nunito, sans-serif; color: var(--morado-texto);
+  background: rgba(16, 10, 44, .72); border: 1px solid var(--linea); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.g-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tenue); flex: none; }
+.g-chip[data-tono="bien"]::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.g-chip[data-tono="espera"]::before { background: var(--espera); }
+.g-chip[data-tono="mal"]::before { background: var(--mal); }
+.g-fps { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.gemelo-carga {
+  position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
+  padding: 1rem; text-align: center; color: var(--suave); font-size: .86rem; background: rgba(20, 14, 51, .55);
+}
+.gemelo-carga p { margin: 0; max-width: 32ch; }
+.gemelo[data-estado="cargando"] .gemelo-carga, .gemelo[data-estado="error"] .gemelo-carga { display: flex; }
+.gemelo[data-estado="error"] .gemelo-carga { color: var(--mal-texto); }
+.gemelo[data-estado="error"] .g-barra { display: none; }
+.g-barra { width: min(220px, 70%); height: 4px; border-radius: 99px; background: rgba(196, 181, 253, .15); overflow: hidden; }
+.g-barra span { display: block; width: 0; height: 100%; background: var(--grad); transition: width .2s ease; }
+
+/* ---- Datos: último comando, latencia, enlace ---- */
+.gemelo-datos { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: .5rem .9rem; margin: 0; }
+.gemelo-datos div { min-width: 0; }
+.gemelo-datos dt { font: 700 .66rem/1.2 Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); }
+.gemelo-datos dd { margin: .15rem 0 0; font: 700 .84rem/1.3 Nunito, sans-serif; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g-leds { display: flex; gap: .3rem; }
+.g-led { padding: .05rem .4rem; border-radius: 6px; font-size: .68rem; color: var(--suave); background: rgba(196, 181, 253, .08); border: 1px solid var(--linea); }
+.g-led[data-tono="bien"] { color: var(--ok-texto); border-color: rgba(52, 211, 153, .35); background: var(--ok-claro); }
+.g-led[data-tono="espera"] { color: var(--espera-texto); border-color: rgba(251, 191, 36, .35); background: var(--espera-claro); }
+.g-led[data-tono="mal"] { color: var(--mal-texto); border-color: rgba(251, 113, 133, .35); background: var(--mal-claro); }
+.gemelo-extras { margin: 0; font-size: .78rem; color: var(--rosa-texto); }
+.gemelo-extras:empty { display: none; }
+
+/* ---- Barra: DETENER (prioritario) · vista · pose · pantalla completa ---- */
+.gemelo-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.gemelo-barra .btn { display: inline-flex; align-items: center; gap: .35rem; }
+.gemelo-barra .btn .ico { width: 15px; height: 15px; }
+.gemelo-detener {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 40px; padding: 0 1.2rem; margin-right: auto;
+  border: 0; border-radius: 99px; color: #fff; font: 600 .92rem var(--titulo); letter-spacing: .04em;
+  background: linear-gradient(135deg, #FB7185, var(--mal-oscuro)); box-shadow: 0 10px 22px -12px rgba(225, 29, 72, .8), inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: transform .08s ease, filter .15s ease;
+}
+.gemelo-detener .ico { width: 15px; height: 15px; }
+.gemelo-detener:active { transform: scale(.97); }
+@media (hover: hover) { .gemelo-detener:hover { filter: brightness(1.06); } }
+.gemelo-nota { margin: 0; font-size: .78rem; color: var(--suave); }
+
+/* ---- Pantalla completa (API nativa o respaldo para iPhone) ---- */
+.gemelo:fullscreen, .gemelo.gemelo--completo { --g-alto: 100%; position: fixed; inset: 0; z-index: 1050; border-radius: 0; padding: max(.75rem, env(safe-area-inset-top)) .9rem max(.75rem, env(safe-area-inset-bottom)); background: var(--fondo); }
+.gemelo:fullscreen .gemelo-escena, .gemelo.gemelo--completo .gemelo-escena { flex: 1 1 auto; height: auto; }
+.gemelo-dlg .dialogo-contenido p { font-size: .92rem; }
+.gemelo-confirma { display: flex; align-items: flex-start; gap: .55rem; margin: .4rem 0 1rem; font-weight: 700; }
+.gemelo-confirma input { width: 18px; height: 18px; margin-top: .15rem; accent-color: #F472B6; flex: none; }
+.gemelo-dlg-botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+
+/* ---- Ranuras ---- */
+.gemelo-ranura:empty { display: none; }
+.fuente-rejilla > .gemelo-ranura { order: 3; }
+@media (min-width: 1200px) {
+  .fuente-rejilla { grid-template-areas: "escenario flujo" "escenario barra" "escenario tactiles" "escenario nota" "gemelo gemelo" "consola consola"; }
+  .fuente-rejilla > .gemelo-ranura { grid-area: gemelo; }
+  .fuente-rejilla .gemelo { --g-alto: clamp(260px, 42vh, 440px); }
+}
+
+/* CONTROL vertical: el gemelo arriba del control. */
+.remoto > .gemelo-ranura { margin-bottom: .9rem; }
+@media (orientation: portrait) {
+  .remoto { display: flex; flex-direction: column; }
+  .remoto > .gemelo-ranura { order: -1; }
+  .remoto .gemelo { --g-alto: clamp(170px, 26vh, 300px); padding: .6rem; gap: .45rem; }
+  .remoto .gemelo-cuerpo { gap: .45rem; }
+  .remoto .gemelo-nota, .remoto .gemelo-datos > div:nth-child(2) { display: none; }
+  .remoto .gemelo-datos { grid-template-columns: minmax(0, 1fr) auto; }
+  .remoto .gemelo-datos > div:nth-child(3) { grid-column: auto; }
+  .remoto .gemelo-barra { flex-wrap: nowrap; }
+  .remoto .gemelo-barra .btn span { display: none; }
+}
+
+/* CONTROL horizontal: pantalla compartida; el control se achica en proporción y el gemelo ocupa una columna. */
+@media (orientation: landscape) {
+  .remoto { --gem-w: clamp(240px, 34cqw, 560px); }
+  .remoto:has(.gemelo[data-plegado="false"]) { grid-template-columns: minmax(0, 1fr) var(--gem-w); gap: .75rem; }
+  .remoto:has(.gemelo[data-plegado="false"]) .remoto-cuerpo { width: min(calc(100cqw - var(--gem-w) - .75rem), 222cqh); }
+  .remoto > .gemelo-ranura { margin: 0; align-self: stretch; height: 100cqh; min-height: 0; display: flex; }
+  .remoto .gemelo { --g-alto: auto; flex: 1 1 auto; min-height: 0; padding: .6rem; gap: .45rem; }
+  .remoto .gemelo-escena { flex: 1 1 auto; min-height: 120px; }
+  .remoto .gemelo-nota { display: none; }
+  .remoto .gemelo-datos { grid-template-columns: minmax(0, 1fr) auto; }
+  .remoto .gemelo-datos > div:nth-child(2) { display: none; }
+  .remoto .gemelo-barra .btn span { display: none; }   /* solo íconos; conservan aria-label vía title */
+  /* Plegado: una píldora arriba a la derecha y el control a pantalla completa como antes. */
+  .remoto > .gemelo-ranura:has(.gemelo[data-plegado="true"]) { position: absolute; top: 0; right: 0; height: auto; z-index: 3; }
+  .remoto .gemelo[data-plegado="true"] { padding: .35rem .45rem; }
+  .remoto .gemelo[data-plegado="true"] .gemelo-titulo span { display: none; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .remoto .gemelo-datos, .remoto .gemelo-extras { display: none; }
+  .remoto .gemelo-modo button { min-height: 28px; padding: 0 .6rem; font-size: .74rem; }
+}
+@media (max-width: 419.98px) {
+  .gemelo { padding: .6rem; border-radius: 18px; }
+  .gemelo-datos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .gemelo-datos > div:nth-child(3) { grid-column: 1 / -1; }
+  .gemelo-titulo span { font-size: .92rem; }
+}
+@media (prefers-reduced-motion: reduce) { .gemelo-modo button, .g-barra span, .gemelo-icono .ico { transition: none; } }

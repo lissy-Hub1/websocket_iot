@@ -15,6 +15,8 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 <link href="assets/css/estilos.css?v=2026-11-23e" rel="stylesheet">
 <link href="assets/css/fuentes.css?v=2026-12-07a" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
+<link href="assets/css/gemelo.css?v=2026-12-09a" rel="stylesheet">
 <script type="module" src="assets/js/main.js"></script>
 </head>
 <body>
@@ -38,6 +40,9 @@
   <symbol id="i-demo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></symbol>
   <symbol id="i-encender" viewBox="0 0 24 24"><path d="M12 3v8M6.3 7.3a8 8 0 1 0 11.4 0"/></symbol>
   <symbol id="i-mando" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></symbol>
+  <symbol id="i-cubo" viewBox="0 0 24 24"><path d="M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.4 7.4L12 11.6l7.6-4.2M12 11.6v9.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-expandir" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-centrar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-parar" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
   <symbol id="i-jugar" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
   <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M14.5 8.5l2 2"/></symbol>
@@ -178,6 +183,62 @@
 
       <div class="remoto-der grupos" id="mandoGrupos"></div>
     </div>
+
+    <!-- ===== 5.4 Gemelo digital: un solo visor que se mueve a la vista activa (CONTROL, Gestos, Sensores, Voz) ===== -->
+    <div class="gemelo-ranura" data-gemelo-ranura="control">
+      <section class="gemelo" id="gemelo" aria-labelledby="tituloGemelo" data-modo="SIMULADOR" data-estado="cargando" data-plegado="false">
+        <header class="gemelo-cabecera">
+          <h3 id="tituloGemelo" class="gemelo-titulo"><svg class="ico" aria-hidden="true"><use href="#i-cubo"/></svg><span>Gemelo digital</span></h3>
+          <div class="gemelo-modo" role="group" aria-label="Modalidad: Simulador o Real">
+            <button type="button" data-g="modoSim" aria-pressed="true">Simulador</button>
+            <button type="button" data-g="modoReal" aria-pressed="false">Real</button>
+          </div>
+          <button type="button" class="gemelo-icono" data-g="plegar" aria-expanded="true" aria-controls="gemeloCuerpo" aria-label="Ocultar el gemelo 3D"><svg class="ico" aria-hidden="true"><use href="#i-abajo"/></svg></button>
+        </header>
+        <div class="gemelo-cuerpo" id="gemeloCuerpo">
+          <div class="gemelo-escena">
+            <div class="gemelo-lienzo" data-g="lienzo"></div>
+            <div class="gemelo-hud gemelo-hud-arriba">
+              <span class="g-chip" data-g="pose" data-tono="neutro">Pose simulada</span>
+              <span class="g-chip" data-g="activo" data-tono="neutro">Quieto</span>
+              <span class="g-chip g-fps" data-g="fps" data-tono="neutro">— FPS</span>
+            </div>
+            <div class="gemelo-carga" role="status">
+              <p data-g="cargaTexto">Cargando modelo 3D…</p>
+              <span class="g-barra" aria-hidden="true"><span data-g="cargaBarra"></span></span>
+            </div>
+          </div>
+          <dl class="gemelo-datos">
+            <div><dt>Último comando</dt><dd data-g="ultimo">—</dd></div>
+            <div><dt>Latencia</dt><dd data-g="latencia">local (sin red)</dd></div>
+            <div><dt>Enlace</dt><dd class="g-leds"><span class="g-led" data-g="ledApi" data-tono="neutro">API</span><span class="g-led" data-g="ledWs" data-tono="neutro">WSS</span><span class="g-led" data-g="ledRds" data-tono="neutro">RDS</span></dd></div>
+          </dl>
+          <p class="gemelo-extras" data-g="extras"></p>
+          <div class="gemelo-barra">
+            <button type="button" class="gemelo-detener" data-g="detener" aria-label="Detener: el gemelo y, en modo Real, el vehículo"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>Detener</span></button>
+            <button type="button" class="btn boton-secundario btn-chico" data-g="vista" aria-label="Restablecer la vista" title="Restablecer la vista"><svg class="ico" aria-hidden="true"><use href="#i-centrar"/></svg><span>Vista</span></button>
+            <button type="button" class="btn boton-secundario btn-chico" data-g="pose0" aria-label="Volver a la pose inicial (solo el dibujo)" title="Volver a la pose inicial (solo el dibujo)"><svg class="ico" aria-hidden="true"><use href="#i-recargar"/></svg><span>Pose inicial</span></button>
+            <button type="button" class="btn boton-secundario btn-chico" data-g="completa" aria-label="Pantalla completa" title="Pantalla completa" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-expandir"/></svg><span>Pantalla completa</span></button>
+          </div>
+          <p class="nota gemelo-nota" data-g="nota"></p>
+        </div>
+        <p class="visually-hidden" data-g="anuncio" aria-live="polite"></p>
+
+        <dialog class="dialogo gemelo-dlg" data-g="dlgReal" aria-labelledby="titGemeloReal">
+          <div class="dialogo-contenido">
+            <div class="dialogo-cabecera"><h2 id="titGemeloReal">Pasar a modo Real</h2></div>
+            <p>En modo <strong>Real</strong> el joystick, los botones, los gestos, los sensores y la voz envían órdenes a la API y el
+              <strong>vehículo físico se mueve</strong>. El gemelo solo se moverá con los eventos WSS que confirme la API.</p>
+            <p class="nota">Antes de aceptar: deja la excavadora en un lugar despejado y ten a la mano DETENER (<kbd>Esc</kbd>).</p>
+            <label class="gemelo-confirma"><input type="checkbox" data-g="confirmaReal"> Entiendo que el vehículo físico se moverá.</label>
+            <div class="gemelo-dlg-botones">
+              <button type="button" class="btn boton-secundario" data-g="cancelarReal">Seguir en Simulador</button>
+              <button type="button" class="btn boton-principal" data-g="aceptarReal" disabled>Activar modo Real</button>
+            </div>
+          </div>
+        </dialog>
+      </section>
+    </div>
   </section>
 
   <!-- ===== Vista MONITOREO (práctica 4.2) ===== -->
@@ -314,6 +375,8 @@
       </div>
       <p class="nota fuente-nota" data-f="notaControl">Inicia desarmado. Arma para enviar; <kbd>Esc</kbd> = DETENER.</p>
 
+      <div class="gemelo-ranura" data-gemelo-ranura="gestos"></div>
+
       <details class="mon-tarjeta fuente-consola-tarjeta">
         <summary class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg>Consola <button type="button" class="btn boton-secundario btn-chico ms-auto" data-f="limpiar">Limpiar</button></summary>
         <ol class="fuente-consola" data-f="consola" aria-live="polite" aria-relevant="additions"></ol>
@@ -396,6 +459,8 @@
       </div>
       <div class="tactiles" data-f="tactiles" aria-label="Mecanismos táctiles"></div>
       <p class="nota fuente-nota" data-f="notaControl">Inicia desarmado. Arma para enviar; <kbd>Esc</kbd> = DETENER.</p>
+
+      <div class="gemelo-ranura" data-gemelo-ranura="sensores"></div>
 
       <details class="mon-tarjeta fuente-consola-tarjeta">
         <summary class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg>Consola <button type="button" class="btn boton-secundario btn-chico ms-auto" data-f="limpiar">Limpiar</button></summary>
@@ -495,6 +560,8 @@
         <button type="button" class="btn boton-detener barra-detener" data-f="detener" aria-keyshortcuts="Escape"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>DETENER</span></button>
       </div>
       <p class="nota fuente-nota" data-f="notaControl">Inicia desarmado. Arma para poder confirmar propuestas; <kbd>Esc</kbd> = DETENER (sin IA).</p>
+
+      <div class="gemelo-ranura" data-gemelo-ranura="voz"></div>
 
       <details class="mon-tarjeta fuente-consola-tarjeta">
         <summary class="mon-titulo"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg>Consola <button type="button" class="btn boton-secundario btn-chico ms-auto" data-f="limpiar">Limpiar</button></summary>

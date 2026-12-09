@@ -14,6 +14,7 @@ import { iniciarUnidades, listarOperables } from './vistas/unidades.js';
 import { crearVistaGestos } from './vistas/gestos.js';
 import { crearVistaSensores } from './vistas/sensores.js';
 import { crearVistaVoz } from './vistas/voz.js';
+import { crearGemelo } from './gemelo/twin-panel.js';
 import { crearConexionWs } from './conexion/websocket.js';
 import { crearMonitorSalud } from './conexion/salud.js';
 import { clasificarCatalogo, etiquetaCorta } from './dominio/catalogo.js';
@@ -46,6 +47,8 @@ let primeraCargaHecha = false;
 // 5.1 y 5.2: fuentes de control alternativas (vistas Gestos y Sensores). Se crean al tener unidad.
 const fuentes = {};
 const cadaFuente = (fn) => { for (const f of Object.values(fuentes)) fn(f); };
+// 5.4: gemelo digital (un solo visor que se mueve entre CONTROL, Gestos, Sensores y Voz).
+let gemelo = null;
 
 const monitoreo = crearMonitoreo({
   obtenerEstado: api.obtenerEstado,
@@ -72,6 +75,7 @@ function alCambiarVista(vista) {
   }
   // Selección exclusiva de fuente: al salir de Gestos o Sensores se desarman y piden DETENER si había movimiento.
   for (const [nombre, f] of Object.entries(fuentes)) if (nombre !== vista) f.alSalir();
+  if (gemelo && ID_UNIDAD != null) gemelo.montar(document.querySelector(`[data-gemelo-ranura="${vista}"]`));
   if (vista === 'monitoreo' && primeraCargaHecha) monitoreo.resincronizar();
   if (vista === 'administracion') iniciarAdministracion();
   if (vista === 'unidades') iniciarUnidades();
@@ -128,6 +132,7 @@ function alEstadoWs(estado, datos) {
   estadoWs = estado;
   pintarWebSocket(estado, datos);
   cadaFuente((f) => f.fijarWs(estado));
+  gemelo?.alWs(estado);
   if (estado === 'en_linea') {
     if (wsYaConectada) monitoreo.resincronizar();
     wsYaConectada = true;
@@ -235,6 +240,7 @@ async function cargarVehiculo() {
     catalogo = clasificarCatalogo(vehiculo.comandos);
     pintarVehiculo();
     cadaFuente((f) => f.fijarVehiculo(vehiculo));
+    gemelo?.fijarVehiculo(vehiculo);
     refrescar();
     pintarVistaMonitoreo();
   } catch (error) {
@@ -252,6 +258,27 @@ function alRecibirEvento(evento) {
   demos.procesarEvento(evento);
   monitoreo.procesarEvento(evento);
   cadaFuente((f) => f.alEvento(evento));
+  gemelo?.alEvento(evento);
+}
+
+/** 5.4 · SIMULADOR: respuesta local del gemelo. Cierra el ciclo de CONTROL y de las fuentes, pero NO llega a
+    MONITOREO ni a DEMO (esos solo muestran lo que la API persistió o difundió). */
+function alEventoSimulado(evento) {
+  control.registrarEvento(evento);
+  cadaFuente((f) => f.alEvento(evento));
+}
+
+/** 5.4 · STOP del gemelo y al cambiar de modalidad: DETENER de CONTROL (cancela DEMO) y desarma las fuentes. */
+async function detenerTodo(motivo) {
+  joystick.anularGesto();
+  cadaFuente((f) => f.desarmar(motivo));
+  if (catalogo?.detener) await detener('gemelo');
+}
+
+function iniciarGemelo() {
+  gemelo = crearGemelo({ panel: $('gemelo'), idVehiculo: ID_UNIDAD, alEventoSimulado, detenerTodo, avisar });
+  api.fijarInterceptorMovimiento((comando, opciones) => gemelo.interceptar(comando, opciones));
+  gemelo.montar(document.querySelector(`[data-gemelo-ranura="${navegacion?.actual() ?? 'control'}"]`));
 }
 
 function enlazarEventos() {
@@ -263,6 +290,10 @@ function enlazarEventos() {
   $('demoIniciar').addEventListener('click', async () => {
     const demo = vehiculo?.demos.find((d) => String(d.id) === $('demoSelector').value);
     if (!demo) return;
+    if (gemelo?.modo === 'SIMULADOR') {
+      avisar('info', 'En modo Simulador la DEMO no se envía a la API. Cambia el gemelo a «Real» para ejecutarla en el vehículo.');
+      return;
+    }
     const resultado = await demos.iniciar(demo);
     if (resultado.error) avisar('error', mensajeDeError(resultado.error));
     else if (resultado.ok) {
@@ -294,6 +325,7 @@ function iniciarOperacion(sesion) {
     fuentes.sensores = crearVistaSensores({ raiz: $('vistaSensores') });
     fuentes.voz = crearVistaVoz({ raiz: $('vistaVoz') });
   }
+  if (ID_UNIDAD != null) iniciarGemelo();
   pintarWebSocket('desconectado', {});
   pintarSalud({ api: 'comprobando', rds: 'sin_verificar', verificado: null });
   enlazarEventos();
@@ -337,6 +369,7 @@ function iniciarOperacion(sesion) {
     alCambiar: (estado) => {
       pintarSalud(estado);
       cadaFuente((f) => f.fijarSalud(estado));
+      gemelo?.alSalud(estado);
       if (estado.recuperada) {
         cargarVehiculo();
         ws.reanudar();

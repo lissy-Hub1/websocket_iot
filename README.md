@@ -274,3 +274,26 @@ Micrófono → MediaRecorder (MIME comprobado con isTypeSupported) → WAV 16 kH
   nada se reenvía solo. Al ocultar la página o cambiar de sección se cancela la grabación/propuesta.
 - Sin micrófono o con permiso denegado: **entrada de texto de prueba** (claramente identificada).
 - El audio no se guarda; la página avisa que la voz se envía al proveedor elegido. No hay claves de IA en el navegador.
+
+## Práctica 5.4 · Gemelo digital 3D de la excavadora
+
+Visor Three.js con la excavadora articulada, en **CONTROL, Gestos, Sensores y Voz** (es un solo visor que se mueve a la
+vista activa, así todas comparten el mismo gemelo).
+
+- **Modelo**: paramétrico en OpenSCAD (`modelo/excavadora.scad`, sugerido por el profesor). `sh modelo/exportar.sh`
+  exporta cada pieza móvil a `modelo/stl/` en su marco local, con el origen en el pasador real. Materiales PBR en
+  Three.js. Medidas provisionales y tabla de comparación (meta ≤ 5 %): `modelo/MEDIDAS.md`.
+- **Jerarquía**: `excavator → chassis → track_left / track_right / turret_pivot`; `turret_pivot → cabin / boom_pivot`;
+  `boom_pivot → stick_pivot → bucket_pivot`. Pistones visuales entre anclajes, orugas con zapatas y ruedas que giran,
+  luces de trabajo y baliza con `LUCES`.
+- **Módulos** (`assets/js/gemelo/`): `twin-config.js` (medidas, límites, velocidades, mapeo), `twin-motion.js`
+  (cinemática pura con delta acotado; orugas diferenciales `v = (vR+vL)/2`, `giro = (vR−vL)/separación`; se detiene con
+  DETENER, al vencer el plazo de 5 s o al llegar a un límite), `twin-sync.js` (modalidades y eventos WSS),
+  `twin-model.js` (escena), `twin-panel.js` (interfaz).
+- **Simulador / Real** (empieza en Simulador): en Simulador `api.registrarMovimiento` se intercepta y no sale ninguna
+  petición de movimiento; la DEMO de la API no se ejecuta. Para pasar a Real hay que confirmar en una ventana. En Real
+  el gemelo solo se mueve con eventos WSS válidos (misma unidad, tipo conocido, sin duplicados ni eventos tardíos); al
+  perder o recuperar el WSS se detiene, la pose queda «desconocida» y no se repiten órdenes viejas. Cambiar de modalidad
+  y el DETENER del panel desarman Gestos/Sensores/Voz y piden DETENER.
+- La pose es **estimada** (el vehículo no tiene sensores de posición). Latencia mostrada = POST → evento WSS.
+- Pruebas: `node --test tests/*.test.mjs` (incluye `tests/gemelo.test.mjs` con eventos sintéticos).
