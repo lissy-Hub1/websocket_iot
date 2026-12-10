@@ -192,15 +192,15 @@ export async function crearVisor({ contenedor, movimiento, alProgreso = () => {}
   }
 
   /* ---------- luces de trabajo y baliza (comando LUCES) ---------- */
-  const faroMat = new THREE.MeshStandardMaterial({ color: 0xFFE4F3, emissive: 0xFFE4F3, emissiveIntensity: 0 });
-  const balizaMat = new THREE.MeshStandardMaterial({ color: 0xF472B6, emissive: 0xF472B6, emissiveIntensity: 0, transparent: true, opacity: 0.9 });
+  const faroMat = new THREE.MeshStandardMaterial({ color: 0xFFF6D6, emissive: 0xFFF6D6, emissiveIntensity: 0 });
+  const balizaMat = new THREE.MeshStandardMaterial({ color: 0xFF9F1C, emissive: 0xFF8A00, emissiveIntensity: 0, transparent: true, opacity: 0.9 });
   const faros = [];
   for (const y of [9, 33]) {
     const faro = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 1.5, 16), faroMat);
     faro.rotation.z = Math.PI / 2;
     faro.position.set(26.8, y, 41);
     nodos.cabin.add(faro);
-    const luz = new THREE.SpotLight(0xFFD6EF, 0, 0.9, 0.5, 0.6, 1.5);
+    const luz = new THREE.SpotLight(0xFFF1C8, 0, 0.9, 0.5, 0.6, 1.5);
     luz.position.set(27, y, 41);
     luz.target.position.set(140, y, -20);
     nodos.cabin.add(luz, luz.target);
@@ -255,15 +255,16 @@ export async function crearVisor({ contenedor, movimiento, alProgreso = () => {}
     id = requestAnimationFrame(bucle);
     const dt = Math.min((t - previoT) / 1000, cfg.DT_MAX_S);   // delta en segundos, acotado (7.2)
     previoT = t;
+    const r = movimiento.paso(dt, Date.now());          // la cinemática avanza aunque la ventana esté escondida
+    if (r.fin) alCuadro({ fps, fin: r.fin, codigo: r.codigo });
     if (document.hidden || !contenedor.isConnected || !contenedor.offsetParent) return;  // sin dibujar fuera de pantalla
-    const r = movimiento.paso(dt, Date.now());
     aplicarPose(movimiento.pose, t);
     seguir();
     controles.update();
     renderer.render(escena, camara);
     cuadros++;
     if (t - ventana >= 1000) { fps = Math.round((cuadros * 1000) / (t - ventana)); cuadros = 0; ventana = t; }
-    alCuadro({ fps, fin: r.fin, codigo: r.codigo });
+    alCuadro({ fps, fin: null });
   }
   aplicarPose(movimiento.pose, 0);
   id = requestAnimationFrame(bucle);

@@ -34,18 +34,18 @@ export const GEMELO = Object.freeze({
     { archivo: 'bucket.stl', nodo: 'bucket_pivot', material: 'cucharon' },
     { archivo: 'teeth.stl', nodo: 'bucket_pivot', material: 'metal' },
   ]),
-  /* Paleta «Noche morada» de RIG·OS (decisión de Lisset): carrocería lavanda, cabina rosa pastel, base índigo. */
+  /* Colores pedidos por Lisset: carrocería amarilla de obra y detalles azules. */
   MATERIALES: Object.freeze({
-    carroceria: { color: 0x9B7BF7, metalness: 0.2, roughness: 0.36, emissive: 0x3B1D8F, emissiveIntensity: 0.3 },
-    cabina: { color: 0xF472B6, metalness: 0.15, roughness: 0.38, emissive: 0x6B1450, emissiveIntensity: 0.3 },
-    bastidor: { color: 0x2C2368, metalness: 0.45, roughness: 0.55 },
-    cucharon: { color: 0x3B2F7A, metalness: 0.55, roughness: 0.45 },
-    metal: { color: 0xF5D0FE, metalness: 0.85, roughness: 0.25 },
-    vidrio: { color: 0x1B1548, metalness: 0.1, roughness: 0.05, emissive: 0xC06CF4, emissiveIntensity: 0.35, transparent: true, opacity: 0.85 },
-    oruga: { color: 0x1B1548, metalness: 0.15, roughness: 0.8 },
-    rueda: { color: 0x8B5CF6, metalness: 0.6, roughness: 0.35 },
-    piston: { color: 0xF5F3FF, metalness: 0.9, roughness: 0.18 },
-    camisa: { color: 0x3B2F7A, metalness: 0.5, roughness: 0.45 },
+    carroceria: { color: 0xFFC21A, metalness: 0.2, roughness: 0.38, emissive: 0x3D2A00, emissiveIntensity: 0.25 },
+    cabina: { color: 0x2F6BFF, metalness: 0.2, roughness: 0.35, emissive: 0x0A1E66, emissiveIntensity: 0.3 },
+    bastidor: { color: 0x1D3A8A, metalness: 0.45, roughness: 0.5 },
+    cucharon: { color: 0x1E3A8A, metalness: 0.55, roughness: 0.42 },
+    metal: { color: 0xDCE6F5, metalness: 0.85, roughness: 0.25 },
+    vidrio: { color: 0x0B1B45, metalness: 0.1, roughness: 0.05, emissive: 0x38BDF8, emissiveIntensity: 0.3, transparent: true, opacity: 0.85 },
+    oruga: { color: 0x141A33, metalness: 0.15, roughness: 0.8 },
+    rueda: { color: 0x2F6BFF, metalness: 0.6, roughness: 0.35 },
+    piston: { color: 0xF1F5F9, metalness: 0.9, roughness: 0.18 },
+    camisa: { color: 0x1E3A8A, metalness: 0.5, roughness: 0.45 },
   }),
 
   /* Orugas (mm): banda de zapatas que recorre un óvalo; ruedas en los extremos y en medio. */

@@ -277,8 +277,9 @@ Micrófono → MediaRecorder (MIME comprobado con isTypeSupported) → WAV 16 kH
 
 ## Práctica 5.4 · Gemelo digital 3D de la excavadora
 
-Visor Three.js con la excavadora articulada, en **CONTROL, Gestos, Sensores y Voz** (es un solo visor que se mueve a la
-vista activa, así todas comparten el mismo gemelo).
+Visor Three.js con la excavadora articulada (amarilla con detalles azules) en una **ventana emergente** disponible en
+CONTROL, Monitoreo, Gestos, Sensores y Voz: se abre con el botón flotante «Gemelo 3D» (que siempre muestra si estás en
+Simulador o Real), se esconde con × y se arrastra por la cabecera. Es un solo visor, así todas las vistas comparten el gemelo.
 
 - **Modelo**: paramétrico en OpenSCAD (`modelo/excavadora.scad`, sugerido por el profesor). `sh modelo/exportar.sh`
   exporta cada pieza móvil a `modelo/stl/` en su marco local, con el origen en el pasador real. Materiales PBR en

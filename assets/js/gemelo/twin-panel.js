@@ -12,14 +12,14 @@ const TEXTO_POSE = {
 };
 const TONO_SALUD = { disponible: 'bien', no_disponible: 'mal', comprobando: 'espera', sin_verificar: 'neutro' };
 const TONO_WS = { en_linea: 'bien', conectando: 'espera', reconectando: 'espera', desconectado: 'mal' };
-const PLEGADO = 'rigos.gemelo.plegado';
+const ABIERTO = 'rigos.gemelo.abierto';
 
 /**
  * @param {{ panel: HTMLElement, idVehiculo: number, alEventoSimulado: (e:object) => void,
  *           detenerTodo: (motivo:string) => Promise<void>|void, alCambiarModo?: (modo:string) => void,
  *           avisar?: (tipo:string, texto:string) => void }} o
  */
-export function crearGemelo({ panel, idVehiculo, alEventoSimulado, detenerTodo, alCambiarModo = () => {}, avisar = () => {} }) {
+export function crearGemelo({ panel, lanzador, idVehiculo, alEventoSimulado, detenerTodo, alCambiarModo = () => {}, avisar = () => {} }) {
   const $ = (f) => panel.querySelector(`[data-g="${f}"]`);
   const movimiento = crearMovimiento();
   const enviados = new Map();       // id_comando → instante del POST (latencia POST → WSS en REAL)
@@ -41,6 +41,11 @@ export function crearGemelo({ panel, idVehiculo, alEventoSimulado, detenerTodo, 
     ultimaInst = inst;
     const real = inst.modo === MODOS.REAL;
     panel.dataset.modo = inst.modo;
+    if (lanzador) {
+      lanzador.dataset.modo = inst.modo;
+      lanzador.querySelector('[data-modo-texto]').textContent = real ? 'Real' : 'Simulador';
+      lanzador.setAttribute('aria-label', `Abrir el gemelo 3D (modo ${real ? 'Real' : 'Simulador'})`);
+    }
     document.documentElement.dataset.gemeloModo = inst.modo;
     $('modoSim').setAttribute('aria-pressed', String(!real));
     $('modoReal').setAttribute('aria-pressed', String(real));
@@ -139,30 +144,61 @@ export function crearGemelo({ panel, idVehiculo, alEventoSimulado, detenerTodo, 
     $('completa').setAttribute('aria-pressed', String(on));
     setTimeout(() => visor?.ajustar(), 60);
   });
-  function plegar(valor) {
-    panel.dataset.plegado = String(valor);
-    $('plegar').setAttribute('aria-expanded', String(!valor));
-    $('plegar').setAttribute('aria-label', valor ? 'Mostrar el gemelo 3D' : 'Ocultar el gemelo 3D');
-    try { localStorage.setItem(PLEGADO, valor ? '1' : '0'); } catch { /* sin almacenamiento */ }
-    if (!valor) { cargarVisor(); setTimeout(() => visor?.ajustar(), 60); }
+  /* ---------- ventana emergente: botón flotante para abrirla, × para esconderla, se arrastra por la cabecera ---------- */
+  const VISTAS = ['control', 'monitoreo', 'gestos', 'sensores', 'voz'];
+  let abierto = false;
+  let vista = 'control';
+  try { abierto = localStorage.getItem(ABIERTO) === '1'; } catch { /* sin almacenamiento */ }
+  function aplicarVisibilidad() {
+    const operativa = VISTAS.includes(vista);
+    panel.hidden = !(abierto && operativa);
+    if (lanzador) lanzador.hidden = abierto || !operativa;
+    if (!panel.hidden) { cargarVisor(); acomodar(); setTimeout(() => visor?.ajustar(), 30); }
   }
-  $('plegar').addEventListener('click', () => plegar(panel.dataset.plegado !== 'true'));
-  let plegadoInicial = false;
-  try { plegadoInicial = localStorage.getItem(PLEGADO) === '1'; } catch { /* sin almacenamiento */ }
-  plegar(plegadoInicial);
+  function abrir(valor, { enfocar = false } = {}) {
+    abierto = valor;
+    try { localStorage.setItem(ABIERTO, valor ? '1' : '0'); } catch { /* sin almacenamiento */ }
+    if (!valor && document.fullscreenElement === panel) document.exitFullscreen().catch(() => {});
+    panel.classList.remove('gemelo--completo');
+    aplicarVisibilidad();
+    if (enfocar) (valor ? $('cerrar') : lanzador)?.focus();
+  }
+  $('cerrar').addEventListener('click', () => abrir(false, { enfocar: true }));
+  lanzador?.addEventListener('click', () => abrir(true, { enfocar: true }));
+
+  // Arrastrar por la cabecera (ratón o dedo). La posición se limita a la ventana.
+  let arrastre = null;
+  function acomodar() {
+    if (!panel.style.left) return;
+    const r = panel.getBoundingClientRect();
+    panel.style.left = `${Math.min(Math.max(8, r.left), innerWidth - r.width - 8)}px`;
+    panel.style.top = `${Math.min(Math.max(8, r.top), innerHeight - r.height - 8)}px`;
+  }
+  const cabecera = panel.querySelector('.gemelo-cabecera');
+  cabecera.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button') || document.fullscreenElement || panel.classList.contains('gemelo--completo')) return;
+    const r = panel.getBoundingClientRect();
+    arrastre = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+    cabecera.setPointerCapture(e.pointerId);
+    panel.dataset.arrastrando = 'true';
+  });
+  cabecera.addEventListener('pointermove', (e) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    Object.assign(panel.style, { left: `${e.clientX - arrastre.dx}px`, top: `${e.clientY - arrastre.dy}px`, right: 'auto', bottom: 'auto' });
+    acomodar();
+  });
+  const soltar = () => { arrastre = null; delete panel.dataset.arrastrando; };
+  cabecera.addEventListener('pointerup', soltar);
+  cabecera.addEventListener('pointercancel', soltar);
+  addEventListener('resize', acomodar);
   pintar();
 
   return {
     get modo() { return sync.modo; },
     sync,
 
-    /** Mueve el panel a la ranura de la vista activa y carga el visor si está a la vista. */
-    montar(ranura) {
-      if (!ranura) return;
-      if (panel.parentElement !== ranura) ranura.append(panel);
-      if (panel.dataset.plegado !== 'true') cargarVisor();
-      setTimeout(() => visor?.ajustar(), 0);
-    },
+    /** La ventana solo existe en las vistas de operación (CONTROL, Monitoreo, Gestos, Sensores, Voz). */
+    fijarVista(nueva) { vista = nueva; aplicarVisibilidad(); },
 
     /** Interceptor de api.registrarMovimiento. En SIMULADOR responde localmente (sin red); en REAL deja pasar. */
     interceptar(comando, { origen }) {

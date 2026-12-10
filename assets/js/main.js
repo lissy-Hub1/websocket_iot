@@ -47,7 +47,7 @@ let primeraCargaHecha = false;
 // 5.1 y 5.2: fuentes de control alternativas (vistas Gestos y Sensores). Se crean al tener unidad.
 const fuentes = {};
 const cadaFuente = (fn) => { for (const f of Object.values(fuentes)) fn(f); };
-// 5.4: gemelo digital (un solo visor que se mueve entre CONTROL, Gestos, Sensores y Voz).
+// 5.4: gemelo digital: ventana emergente (botón flotante) en CONTROL, Monitoreo, Gestos, Sensores y Voz.
 let gemelo = null;
 
 const monitoreo = crearMonitoreo({
@@ -75,7 +75,7 @@ function alCambiarVista(vista) {
   }
   // Selección exclusiva de fuente: al salir de Gestos o Sensores se desarman y piden DETENER si había movimiento.
   for (const [nombre, f] of Object.entries(fuentes)) if (nombre !== vista) f.alSalir();
-  if (gemelo && ID_UNIDAD != null) gemelo.montar(document.querySelector(`[data-gemelo-ranura="${vista}"]`));
+  gemelo?.fijarVista(vista);
   if (vista === 'monitoreo' && primeraCargaHecha) monitoreo.resincronizar();
   if (vista === 'administracion') iniciarAdministracion();
   if (vista === 'unidades') iniciarUnidades();
@@ -276,9 +276,9 @@ async function detenerTodo(motivo) {
 }
 
 function iniciarGemelo() {
-  gemelo = crearGemelo({ panel: $('gemelo'), idVehiculo: ID_UNIDAD, alEventoSimulado, detenerTodo, avisar });
+  gemelo = crearGemelo({ panel: $('gemelo'), lanzador: $('gemeloAbrir'), idVehiculo: ID_UNIDAD, alEventoSimulado, detenerTodo, avisar });
   api.fijarInterceptorMovimiento((comando, opciones) => gemelo.interceptar(comando, opciones));
-  gemelo.montar(document.querySelector(`[data-gemelo-ranura="${navegacion?.actual() ?? 'control'}"]`));
+  gemelo.fijarVista(navegacion?.actual() ?? 'control');
 }
 
 function enlazarEventos() {
