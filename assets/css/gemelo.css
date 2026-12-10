@@ -2,11 +2,11 @@
    No cambia el acomodo de ninguna vista: se abre con el botón flotante «Gemelo 3D», se esconde con × y se arrastra por
    la cabecera. Usa los tokens «Noche morada» de estilos.css. */
 
-/* ---- Botón flotante (siempre dice en qué modalidad estás) ---- */
+/* ---- Botón flotante ---- */
 .gemelo-lanzador {
   --abajo: calc(1rem + env(safe-area-inset-bottom));
   position: fixed; z-index: 45; right: calc(1rem + env(safe-area-inset-right)); bottom: var(--abajo);
-  display: inline-flex; align-items: center; gap: .5rem; min-height: 46px; padding: 0 .55rem 0 .9rem;
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 46px; padding: 0 1rem;
   border: 1px solid var(--linea-2); border-radius: 99px; color: var(--tinta);
   font: 600 .92rem/1 var(--titulo); background: rgba(26, 19, 64, .92);
   box-shadow: var(--sombra-2), 0 0 24px -8px rgba(167, 139, 250, .6);
@@ -15,9 +15,6 @@
 }
 .gemelo-lanzador[hidden] { display: none; }
 .gemelo-lanzador .ico { width: 20px; height: 20px; color: var(--morado-2); }
-.gemelo-lanzador-modo { padding: .3rem .6rem; border-radius: 99px; font: 700 .74rem/1 Nunito, sans-serif; color: #fff; background: var(--grad); }
-.gemelo-lanzador[data-modo="REAL"] { border-color: rgba(249, 168, 212, .6); }
-.gemelo-lanzador[data-modo="REAL"] .gemelo-lanzador-modo { background: linear-gradient(135deg, #F472B6, var(--mal-oscuro)); }
 @media (hover: hover) { .gemelo-lanzador:hover { transform: translateY(-2px); } }
 .gemelo-lanzador:active { transform: scale(.97); }
 .gemelo-lanzador:focus-visible { outline: 0; box-shadow: var(--sombra-2), var(--anillo); }
@@ -35,7 +32,6 @@
 }
 .gemelo[hidden] { display: none; }
 @keyframes gemelo-entrar { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
-.gemelo[data-modo="REAL"] { border-color: rgba(249, 168, 212, .6); box-shadow: var(--sombra-2), 0 0 32px -10px rgba(244, 114, 182, .6); }
 .gemelo[data-arrastrando="true"] { animation: none; user-select: none; }
 
 /* Con la barra fija de Gestos/Sensores/Voz (teléfono y tableta), todo sube para no taparla. */
@@ -44,25 +40,19 @@
   html:is([data-vista="gestos"], [data-vista="sensores"], [data-vista="voz"]) .gemelo:not([style*="top"]) { bottom: calc(96px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 96px - 1.5rem); }
 }
 
-/* ---- Cabecera: se arrastra; título · Simulador/Real · × ---- */
+/* ---- Cabecera: se arrastra; título · × ---- */
 .gemelo-cabecera { display: flex; align-items: center; gap: .5rem; min-width: 0; cursor: grab; touch-action: none; }
+.gemelo-cabecera .gemelo-icono { margin-left: auto; }
 .gemelo[data-arrastrando="true"] .gemelo-cabecera { cursor: grabbing; }
 .gemelo-titulo { display: flex; align-items: center; gap: .4rem; margin: 0; min-width: 0; font: 600 .95rem/1.2 var(--titulo); color: var(--tinta); }
 .gemelo-titulo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gemelo-titulo .ico { width: 19px; height: 19px; color: var(--morado-2); flex: none; }
-.gemelo-modo { display: inline-flex; margin-left: auto; padding: 3px; border-radius: 99px; background: rgba(12, 8, 34, .55); border: 1px solid var(--linea); flex: none; }
-.gemelo-modo button {
-  min-height: 30px; padding: 0 .75rem; border: 0; border-radius: 99px; background: none;
-  font: 700 .78rem/1 Nunito, sans-serif; color: var(--suave); transition: background-color .18s ease, color .18s ease;
-}
-.gemelo-modo button[aria-pressed="true"] { color: #fff; background: var(--grad); box-shadow: var(--brillo); }
-.gemelo[data-modo="REAL"] .gemelo-modo [data-g="modoReal"] { background: linear-gradient(135deg, #F472B6, var(--mal-oscuro)); }
 .gemelo-icono {
   display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%;
   border: 1px solid var(--linea); background: rgba(196, 181, 253, .08); color: var(--suave);
 }
 .gemelo-icono .ico { width: 15px; height: 15px; }
-.gemelo-modo button:focus-visible, .gemelo-icono:focus-visible, .gemelo-detener:focus-visible, .gemelo-barra .btn:focus-visible { outline: 0; box-shadow: var(--anillo); }
+.gemelo-icono:focus-visible, .gemelo-detener:focus-visible, .gemelo-barra .btn:focus-visible { outline: 0; box-shadow: var(--anillo); }
 
 /* ---- Escena 3D con los botones flotando encima ---- */
 .gemelo-cuerpo { display: flex; flex-direction: column; gap: .5rem; min-height: 0; flex: 1 1 auto; }
@@ -138,10 +128,6 @@
 }
 .gemelo:fullscreen .gemelo-cabecera, .gemelo.gemelo--completo .gemelo-cabecera { cursor: default; }
 
-.gemelo-dlg .dialogo-contenido p { font-size: .92rem; }
-.gemelo-confirma { display: flex; align-items: flex-start; gap: .55rem; margin: .4rem 0 1rem; font-weight: 700; }
-.gemelo-confirma input { width: 18px; height: 18px; margin-top: .15rem; accent-color: #F472B6; flex: none; }
-.gemelo-dlg-botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
 
 /* ---- Tamaños ---- */
 @media (max-width: 575.98px) {
@@ -153,10 +139,9 @@
 /* Teléfono horizontal: ventana angosta a la derecha, escena casi a toda la altura, sin texto de apoyo. */
 @media (orientation: landscape) and (max-height: 540px) {
   .gemelo { --g-alto: auto; width: min(44vw, 380px); top: calc(.5rem + env(safe-area-inset-top)); bottom: calc(.5rem + env(safe-area-inset-bottom)); right: calc(.5rem + env(safe-area-inset-right)); max-height: none; }
-  .gemelo-titulo span, .gemelo-nota, .gemelo-extras, .gemelo-datos > div:nth-child(2) { display: none; }
+  .gemelo-nota, .gemelo-extras, .gemelo-datos > div:nth-child(2) { display: none; }
   .gemelo-datos { grid-template-columns: minmax(0, 1fr) auto; }
   .gemelo-lanzador { bottom: calc(.5rem + env(safe-area-inset-bottom)); min-height: 40px; }
   .gemelo-lanzador-texto { display: none; }
 }
 @media (min-width: 1200px) { .gemelo { width: 440px; --g-alto: clamp(240px, 38vh, 380px); } }
-@media (prefers-reduced-motion: reduce) { .gemelo, .gemelo-lanzador, .gemelo-modo button, .g-barra span { animation: none; transition: none; } }

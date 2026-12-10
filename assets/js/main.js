@@ -261,14 +261,7 @@ function alRecibirEvento(evento) {
   gemelo?.alEvento(evento);
 }
 
-/** 5.4 · SIMULADOR: respuesta local del gemelo. Cierra el ciclo de CONTROL y de las fuentes, pero NO llega a
-    MONITOREO ni a DEMO (esos solo muestran lo que la API persistió o difundió). */
-function alEventoSimulado(evento) {
-  control.registrarEvento(evento);
-  cadaFuente((f) => f.alEvento(evento));
-}
-
-/** 5.4 · STOP del gemelo y al cambiar de modalidad: DETENER de CONTROL (cancela DEMO) y desarma las fuentes. */
+/** 5.4 · STOP del gemelo: DETENER de CONTROL (cancela DEMO) y desarma Gestos, Sensores y Voz. */
 async function detenerTodo(motivo) {
   joystick.anularGesto();
   cadaFuente((f) => f.desarmar(motivo));
@@ -276,8 +269,8 @@ async function detenerTodo(motivo) {
 }
 
 function iniciarGemelo() {
-  gemelo = crearGemelo({ panel: $('gemelo'), lanzador: $('gemeloAbrir'), idVehiculo: ID_UNIDAD, alEventoSimulado, detenerTodo, avisar });
-  api.fijarInterceptorMovimiento((comando, opciones) => gemelo.interceptar(comando, opciones));
+  gemelo = crearGemelo({ panel: $('gemelo'), lanzador: $('gemeloAbrir'), idVehiculo: ID_UNIDAD, detenerTodo });
+  api.fijarObservadorMovimiento((comando) => gemelo.alEnviar(comando));
   gemelo.fijarVista(navegacion?.actual() ?? 'control');
 }
 
@@ -290,10 +283,6 @@ function enlazarEventos() {
   $('demoIniciar').addEventListener('click', async () => {
     const demo = vehiculo?.demos.find((d) => String(d.id) === $('demoSelector').value);
     if (!demo) return;
-    if (gemelo?.modo === 'SIMULADOR') {
-      avisar('info', 'En modo Simulador la DEMO no se envía a la API. Cambia el gemelo a «Real» para ejecutarla en el vehículo.');
-      return;
-    }
     const resultado = await demos.iniciar(demo);
     if (resultado.error) avisar('error', mensajeDeError(resultado.error));
     else if (resultado.ok) {

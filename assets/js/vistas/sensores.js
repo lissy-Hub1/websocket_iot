@@ -253,7 +253,7 @@ export function crearVistaSensores({ raiz }) {
       refrescar();
     },
     /** Al salir de la vista: desarma (DETENER si había movimiento) y retira los listeners. */
-    /** 5.4: cambio Simulador/Real o DETENER del gemelo: desarma (y pide DETENER) sin cerrar cámara ni sensores. */
+    /** 5.4: DETENER del gemelo: desarma (y pide DETENER) sin cerrar cámara ni sensores. */
     desarmar(motivo) {
       if (controlador.estado !== 'DESARMADO') controlador.desarmar(motivo);
     },

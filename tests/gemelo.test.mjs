@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GEMELO, aRad } from '../assets/js/gemelo/twin-config.js';
 import { crearMovimiento } from '../assets/js/gemelo/twin-motion.js';
-import { crearSincronizador, MODOS } from '../assets/js/gemelo/twin-sync.js';
+import { crearSincronizador } from '../assets/js/gemelo/twin-sync.js';
 
 const correr = (m, segundos, desde = 0, dt = 1 / 60) => {
   let t = desde; let fin = null;
@@ -110,19 +110,9 @@ function preparar() {
 }
 const ev = (o) => ({ tipo: 'movimiento', id_vehiculo: 1, comando: 'AVANZAR', id_comando: 2, origen: 'CONTROL_WEB', timestamp: '2026-12-09T10:00:00.000Z', ...o });
 
-test('SIMULADOR (predeterminado): las entradas locales mueven el gemelo y los eventos WSS se ignoran', () => {
+test('el gemelo solo se mueve con eventos WSS válidos', () => {
   const { s, movimiento } = preparar();
-  assert.equal(s.modo, MODOS.SIMULADOR);
-  assert.equal(s.comandoLocal('AVANZAR', { fuente: 'joystick' }).ok, true);
-  assert.equal(movimiento.activo.codigo, 'AVANZAR');
-  assert.equal(s.alEvento(ev({ comando: 'RETROCEDER' })).motivo, 'simulador');
-  assert.equal(movimiento.activo.codigo, 'AVANZAR');
-});
-
-test('REAL: solo eventos WSS válidos; entradas locales no animan', () => {
-  const { s, movimiento } = preparar();
-  s.cambiarModo(MODOS.REAL);
-  assert.equal(s.comandoLocal('AVANZAR').ok, false);
+  assert.equal(s.instantanea().pose, 'inicial');
   assert.equal(s.alEvento(ev()).aplicado, true);
   assert.equal(movimiento.activo.codigo, 'AVANZAR');
   assert.equal(s.instantanea().pose, 'estimada');
@@ -130,9 +120,8 @@ test('REAL: solo eventos WSS válidos; entradas locales no animan', () => {
   assert.equal(movimiento.activo, null);
 });
 
-test('REAL: filtra otra unidad, tipo, duplicados, obsoletos y desconocidos', () => {
+test('filtra otra unidad, tipo, duplicados, obsoletos y desconocidos', () => {
   const { s, movimiento } = preparar();
-  s.cambiarModo(MODOS.REAL);
   assert.equal(s.alEvento(ev({ id_vehiculo: 9 })).motivo, 'otra unidad');
   assert.equal(s.alEvento({ ...ev(), tipo: 'otro' }).motivo, 'tipo');
   assert.equal(s.alEvento(ev()).aplicado, true);
@@ -146,25 +135,20 @@ test('REAL: filtra otra unidad, tipo, duplicados, obsoletos y desconocidos', () 
 
 test('DEMO por WSS: usa la duración del paso y se detiene con demo_fin', () => {
   const { s, movimiento } = preparar();
-  s.cambiarModo(MODOS.REAL);
   s.alEvento({ tipo: 'demo_movimiento', id_vehiculo: 1, comando: 'TORRETA_DERECHA', duracion_ms: 800, indice: 1, timestamp: '2026-12-09T10:00:00Z' });
   assert.equal(movimiento.activo.codigo, 'TORRETA_DERECHA');
   s.alEvento({ tipo: 'demo_fin', id_vehiculo: 1, timestamp: '2026-12-09T10:00:05Z' });
   assert.equal(movimiento.activo, null);
 });
 
-test('reconexión y cambio de modalidad: detienen, pose desconocida y sin replay', () => {
+test('reconexión: detiene, pose desconocida y sin replay', () => {
   const { s, movimiento } = preparar();
-  s.cambiarModo(MODOS.REAL);
   s.alEvento(ev());
   s.alPerderConexion();
   assert.equal(movimiento.activo, null);
   assert.equal(s.instantanea().pose, 'desconocida');
   assert.equal(s.alEvento({ tipo: 'estado_inicial', id_vehiculo: 1, comando: 'AVANZAR', timestamp: '2026-12-09T10:00:09Z' }).aplicado, false);
   assert.equal(movimiento.activo, null);      // el estado inicial NO reproduce el último comando
-  s.alEvento(ev({ timestamp: '2026-12-09T10:00:10Z' }));
-  s.cambiarModo(MODOS.SIMULADOR);
-  assert.equal(movimiento.activo, null);
 });
 
 test('alias del catálogo real: CABINA_IZQUIERDA, BAJAR_PALA, «parar» se entienden', async () => {

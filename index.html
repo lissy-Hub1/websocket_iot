@@ -16,7 +16,7 @@
 <link href="assets/css/estilos.css?v=2026-11-23e" rel="stylesheet">
 <link href="assets/css/fuentes.css?v=2026-12-07a" rel="stylesheet">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
-<link href="assets/css/gemelo.css?v=2026-12-10a" rel="stylesheet">
+<link href="assets/css/gemelo.css?v=2026-12-10b" rel="stylesheet">
 <script type="module" src="assets/js/main.js"></script>
 </head>
 <body>
@@ -187,28 +187,24 @@
   </section>
 
   <!-- ===== 5.4 Gemelo digital: ventana emergente sobre las vistas de operación (se esconde con ×) ===== -->
-  <button type="button" class="gemelo-lanzador" id="gemeloAbrir" data-modo="SIMULADOR" hidden>
-    <svg class="ico" aria-hidden="true"><use href="#i-cubo"/></svg><span class="gemelo-lanzador-texto">Gemelo 3D</span><span class="gemelo-lanzador-modo" data-modo-texto>Simulador</span>
+  <button type="button" class="gemelo-lanzador" id="gemeloAbrir" aria-label="Abrir el gemelo 3D" hidden>
+    <svg class="ico" aria-hidden="true"><use href="#i-cubo"/></svg><span class="gemelo-lanzador-texto">Gemelo 3D</span>
   </button>
-  <section class="gemelo" id="gemelo" role="dialog" aria-modal="false" aria-labelledby="tituloGemelo" data-modo="SIMULADOR" data-estado="cargando" hidden>
+  <section class="gemelo" id="gemelo" role="dialog" aria-modal="false" aria-labelledby="tituloGemelo" data-estado="cargando" hidden>
     <header class="gemelo-cabecera">
       <h3 id="tituloGemelo" class="gemelo-titulo"><svg class="ico" aria-hidden="true"><use href="#i-cubo"/></svg><span>Gemelo digital</span></h3>
-      <div class="gemelo-modo" role="group" aria-label="Modalidad: Simulador o Real">
-        <button type="button" data-g="modoSim" aria-pressed="true">Simulador</button>
-        <button type="button" data-g="modoReal" aria-pressed="false">Real</button>
-      </div>
       <button type="button" class="gemelo-icono" data-g="cerrar" aria-label="Esconder el gemelo 3D" title="Esconder"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
     </header>
     <div class="gemelo-cuerpo" id="gemeloCuerpo">
       <div class="gemelo-escena">
         <div class="gemelo-lienzo" data-g="lienzo"></div>
         <div class="gemelo-hud gemelo-hud-arriba">
-          <span class="g-chip" data-g="pose" data-tono="neutro">Pose simulada</span>
+          <span class="g-chip" data-g="pose" data-tono="neutro">Pose inicial · sin sensores</span>
           <span class="g-chip" data-g="activo" data-tono="neutro">Quieto</span>
           <span class="g-chip g-fps" data-g="fps" data-tono="neutro">— FPS</span>
         </div>
         <div class="gemelo-barra">
-          <button type="button" class="gemelo-detener" data-g="detener" aria-label="Detener: el gemelo y, en modo Real, el vehículo"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>Detener</span></button>
+          <button type="button" class="gemelo-detener" data-g="detener" aria-label="Detener el vehículo"><svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>Detener</span></button>
           <button type="button" class="btn boton-secundario btn-chico" data-g="vista" aria-label="Restablecer la vista" title="Restablecer la vista"><svg class="ico" aria-hidden="true"><use href="#i-centrar"/></svg><span>Vista</span></button>
           <button type="button" class="btn boton-secundario btn-chico" data-g="pose0" aria-label="Volver a la pose inicial (solo el dibujo)" title="Volver a la pose inicial (solo el dibujo)"><svg class="ico" aria-hidden="true"><use href="#i-recargar"/></svg><span>Pose inicial</span></button>
           <button type="button" class="btn boton-secundario btn-chico" data-g="completa" aria-label="Pantalla completa" title="Pantalla completa" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-expandir"/></svg><span>Pantalla completa</span></button>
@@ -220,27 +216,13 @@
       </div>
       <dl class="gemelo-datos">
         <div><dt>Último comando</dt><dd data-g="ultimo">—</dd></div>
-        <div><dt>Latencia</dt><dd data-g="latencia">local (sin red)</dd></div>
+        <div><dt>Latencia</dt><dd data-g="latencia">esperando un evento</dd></div>
         <div><dt>Enlace</dt><dd class="g-leds"><span class="g-led" data-g="ledApi" data-tono="neutro">API</span><span class="g-led" data-g="ledWs" data-tono="neutro">WSS</span><span class="g-led" data-g="ledRds" data-tono="neutro">RDS</span></dd></div>
       </dl>
       <p class="gemelo-extras" data-g="extras"></p>
       <p class="nota gemelo-nota" data-g="nota"></p>
     </div>
     <p class="visually-hidden" data-g="anuncio" aria-live="polite"></p>
-
-    <dialog class="dialogo gemelo-dlg" data-g="dlgReal" aria-labelledby="titGemeloReal">
-      <div class="dialogo-contenido">
-        <div class="dialogo-cabecera"><h2 id="titGemeloReal">Pasar a modo Real</h2></div>
-        <p>En modo <strong>Real</strong> el joystick, los botones, los gestos, los sensores y la voz envían órdenes a la API y el
-          <strong>vehículo físico se mueve</strong>. El gemelo solo se moverá con los eventos WSS que confirme la API.</p>
-        <p class="nota">Antes de aceptar: deja la excavadora en un lugar despejado y ten a la mano DETENER (<kbd>Esc</kbd>).</p>
-        <label class="gemelo-confirma"><input type="checkbox" data-g="confirmaReal"> Entiendo que el vehículo físico se moverá.</label>
-        <div class="gemelo-dlg-botones">
-          <button type="button" class="btn boton-secundario" data-g="cancelarReal">Seguir en Simulador</button>
-          <button type="button" class="btn boton-principal" data-g="aceptarReal" disabled>Activar modo Real</button>
-        </div>
-      </div>
-    </dialog>
   </section>
 
   <!-- ===== Vista MONITOREO (práctica 4.2) ===== -->

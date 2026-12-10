@@ -1,12 +1,10 @@
-/* Práctica 5.4 · Panel del gemelo: UN solo visor (un contexto WebGL) que se mueve a la vista activa
-   (CONTROL, Gestos, Sensores, Voz). Une la cinemática, la sincronización y el interruptor Simulador/Real.
-   - SIMULADOR (predeterminado): intercepta api.registrarMovimiento; no sale ninguna petición de movimiento.
-   - REAL: requiere autorización explícita; el gemelo solo se mueve con eventos WSS válidos. */
+/* Práctica 5.4 · Ventana del gemelo: UN solo visor (un contexto WebGL) para CONTROL, Monitoreo, Gestos, Sensores
+   y Voz. Las peticiones siempre van a la API (sin modo simulador); el gemelo solo se mueve con eventos WSS válidos. */
 import { crearMovimiento } from './twin-motion.js';
-import { crearSincronizador, MODOS } from './twin-sync.js';
+import { crearSincronizador } from './twin-sync.js';
 
 const TEXTO_POSE = {
-  simulada: 'Pose simulada',
+  inicial: 'Pose inicial · sin sensores',
   estimada: 'Pose estimada · sin sensores',
   desconocida: 'Pose desconocida · espera un evento',
 };
@@ -15,20 +13,19 @@ const TONO_WS = { en_linea: 'bien', conectando: 'espera', reconectando: 'espera'
 const ABIERTO = 'rigos.gemelo.abierto';
 
 /**
- * @param {{ panel: HTMLElement, idVehiculo: number, alEventoSimulado: (e:object) => void,
- *           detenerTodo: (motivo:string) => Promise<void>|void, alCambiarModo?: (modo:string) => void,
- *           avisar?: (tipo:string, texto:string) => void }} o
+ * @param {{ panel: HTMLElement, lanzador?: HTMLElement, idVehiculo: number,
+ *           detenerTodo: (motivo:string) => Promise<void>|void }} o
  */
-export function crearGemelo({ panel, lanzador, idVehiculo, alEventoSimulado, detenerTodo, alCambiarModo = () => {}, avisar = () => {} }) {
+export function crearGemelo({ panel, lanzador, idVehiculo, detenerTodo }) {
   const $ = (f) => panel.querySelector(`[data-g="${f}"]`);
   const movimiento = crearMovimiento();
-  const enviados = new Map();       // id_comando → instante del POST (latencia POST → WSS en REAL)
+  const enviados = new Map();       // id_comando → instante del POST (latencia POST → WSS)
   let latencia = null;              // { ms, comando }
   let ultimaInst = null;
   let visor = null;
   let cargando = null;
   let ultimoPintado = 0;
-  let cambiando = false;
+  let huboConexion = false;
 
   const sync = crearSincronizador({ movimiento, idVehiculo, alCambiar: pintar });
 
@@ -39,16 +36,6 @@ export function crearGemelo({ panel, lanzador, idVehiculo, alEventoSimulado, det
   }
   function pintar(inst = sync.instantanea()) {
     ultimaInst = inst;
-    const real = inst.modo === MODOS.REAL;
-    panel.dataset.modo = inst.modo;
-    if (lanzador) {
-      lanzador.dataset.modo = inst.modo;
-      lanzador.querySelector('[data-modo-texto]').textContent = real ? 'Real' : 'Simulador';
-      lanzador.setAttribute('aria-label', `Abrir el gemelo 3D (modo ${real ? 'Real' : 'Simulador'})`);
-    }
-    document.documentElement.dataset.gemeloModo = inst.modo;
-    $('modoSim').setAttribute('aria-pressed', String(!real));
-    $('modoReal').setAttribute('aria-pressed', String(real));
     $('pose').textContent = TEXTO_POSE[inst.pose] ?? inst.pose;
     $('pose').dataset.tono = inst.pose === 'desconocida' ? 'espera' : inst.pose === 'estimada' ? 'bien' : 'neutro';
     const u = inst.ultimo;
@@ -56,11 +43,9 @@ export function crearGemelo({ panel, lanzador, idVehiculo, alEventoSimulado, det
     $('ultimo').textContent = u ? `${u.comando}${u.fuente ? ` · ${u.fuente}` : ''} · ${hace(u.recibido)}` : '—';
     $('activo').textContent = activo ? `En curso: ${activo}` : 'Quieto';
     $('activo').dataset.tono = activo ? 'bien' : 'neutro';
-    $('latencia').textContent = !real ? 'local (sin red)' : latencia ? `${latencia.ms} ms · POST → WSS` : 'esperando un evento';
+    $('latencia').textContent = latencia ? `${latencia.ms} ms · POST → WSS` : 'esperando un evento';
     $('extras').textContent = [inst.luces && 'Luces encendidas', inst.musica && 'Música activa', inst.ignorados && `${inst.ignorados} eventos ignorados`].filter(Boolean).join(' · ');
-    $('nota').textContent = real
-      ? 'REAL: el gemelo se mueve solo con eventos WSS de la API. Sin sensores, la pose es estimada.'
-      : 'SIMULADOR: tus mandos mueven solo el gemelo; no se envía nada al vehículo físico.';
+    $('nota').textContent = 'El gemelo se mueve con los eventos WSS de la API. Sin sensores, la pose es estimada.';
   }
   function anunciar(texto) { $('anuncio').textContent = texto; }
   function led(nombre, tono, texto) { const el = $(nombre); el.dataset.tono = tono; el.title = texto; }
@@ -90,35 +75,6 @@ export function crearGemelo({ panel, lanzador, idVehiculo, alEventoSimulado, det
     return cargando;
   }
 
-  /* ---------- modalidad ---------- */
-  async function cambiarModo(nuevo) {
-    if (cambiando || nuevo === sync.modo) return;
-    cambiando = true;
-    try {
-      // STOP al cambiar (8.1): se detiene en la modalidad que se deja (en REAL sale un DETENER real).
-      sync.detenerVisual('cambio de modalidad');
-      await detenerTodo(`Cambio a ${nuevo === MODOS.REAL ? 'Real' : 'Simulador'}`);
-      sync.cambiarModo(nuevo);
-      enviados.clear();
-      latencia = null;
-      alCambiarModo(nuevo);
-      anunciar(nuevo === MODOS.REAL ? 'Modo Real activado: el vehículo físico recibirá tus órdenes.' : 'Modo Simulador: no se envía nada al vehículo.');
-      avisar('info', nuevo === MODOS.REAL ? 'Modo REAL: las órdenes van al vehículo físico.' : 'Modo SIMULADOR: las órdenes solo mueven el gemelo.');
-    } finally { cambiando = false; }
-  }
-
-  $('modoSim').addEventListener('click', () => cambiarModo(MODOS.SIMULADOR));
-  $('modoReal').addEventListener('click', () => {
-    if (sync.modo === MODOS.REAL) return;
-    const dlg = $('dlgReal');
-    $('confirmaReal').checked = false;
-    $('aceptarReal').disabled = true;
-    dlg.showModal();
-  });
-  $('confirmaReal').addEventListener('change', (e) => { $('aceptarReal').disabled = !e.target.checked; });
-  $('aceptarReal').addEventListener('click', () => { $('dlgReal').close(); cambiarModo(MODOS.REAL); });
-  $('cancelarReal').addEventListener('click', () => $('dlgReal').close());
-
   /* ---------- barra ---------- */
   $('detener').addEventListener('click', () => {
     sync.detenerVisual('DETENER del gemelo');     // la animación se detiene ya, haya o no red (9.5)
@@ -127,7 +83,7 @@ export function crearGemelo({ panel, lanzador, idVehiculo, alEventoSimulado, det
   });
   $('vista').addEventListener('click', () => visor?.restablecerVista());
   $('pose0').addEventListener('click', () => {
-    if (sync.modo === MODOS.REAL && !window.confirm('Esto solo reinicia el dibujo: el vehículo físico NO se mueve. ¿Continuar?')) return;
+    if (!window.confirm('Esto solo reinicia el dibujo: el vehículo físico NO se mueve. ¿Continuar?')) return;
     visor?.restablecerPose();
     pintar();
   });
@@ -194,25 +150,13 @@ export function crearGemelo({ panel, lanzador, idVehiculo, alEventoSimulado, det
   pintar();
 
   return {
-    get modo() { return sync.modo; },
     sync,
 
     /** La ventana solo existe en las vistas de operación (CONTROL, Monitoreo, Gestos, Sensores, Voz). */
     fijarVista(nueva) { vista = nueva; aplicarVisibilidad(); },
 
-    /** Interceptor de api.registrarMovimiento. En SIMULADOR responde localmente (sin red); en REAL deja pasar. */
-    interceptar(comando, { origen }) {
-      if (sync.modo === MODOS.REAL) { enviados.set(comando.id, performance.now()); return undefined; }
-      const fecha = new Date().toISOString();
-      sync.comandoLocal(comando.nombre, { fuente: origen });
-      const respuesta = {
-        id_vehiculo: idVehiculo, id_comando: comando.id, comando: comando.nombre, codigo: comando.codigo,
-        origen, fecha_hora: fecha, notificados: 0, simulado: true,
-      };
-      // «Evento» local para cerrar el ciclo de la interfaz; NO va a MONITOREO (solo muestra lo persistido).
-      setTimeout(() => alEventoSimulado({ tipo: 'movimiento', ...respuesta, timestamp: fecha }), 0);
-      return Promise.resolve(respuesta);
-    },
+    /** Se llama al enviar cada movimiento (para medir la latencia POST → evento WSS). */
+    alEnviar(comando) { enviados.set(comando.id, performance.now()); },
 
     /** Evento real del WSS compartido. */
     alEvento(e) {
@@ -225,7 +169,8 @@ export function crearGemelo({ panel, lanzador, idVehiculo, alEventoSimulado, det
     },
     alWs(estado) {
       led('ledWs', TONO_WS[estado] ?? 'neutro', `WSS: ${estado}`);
-      if (estado !== 'en_linea') sync.alPerderConexion();
+      if (estado === 'en_linea') huboConexion = true;
+      else if (huboConexion) sync.alPerderConexion();   // al arrancar todavía no hay pose que perder
     },
     alSalud({ api, rds }) {
       led('ledApi', TONO_SALUD[api] ?? 'neutro', `API: ${api}`);

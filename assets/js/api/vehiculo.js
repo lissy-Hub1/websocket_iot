@@ -59,14 +59,13 @@ export async function obtenerHistorial(limite = CONFIG.LIMITE_HISTORIAL) {
 }
 
 /** `origen` permite que Gestos (5.1) y Sensores (5.2) se identifiquen; CONTROL sigue usando CONFIG.ORIGEN. */
-/* 5.4: el gemelo digital intercepta aquí (único punto por el que pasan CONTROL, Gestos, Sensores y Voz).
-   Si el interceptor devuelve una promesa (modo SIMULADOR) no sale ninguna petición de movimiento. */
-let interceptor = null;
-export function fijarInterceptorMovimiento(fn) { interceptor = typeof fn === 'function' ? fn : null; }
+/* 5.4: el gemelo digital observa aquí cada envío (único punto de CONTROL, Gestos, Sensores y Voz) para medir la
+   latencia POST → evento WSS. Solo observa: la petición siempre sale a la API. */
+let observador = null;
+export function fijarObservadorMovimiento(fn) { observador = typeof fn === 'function' ? fn : null; }
 
 export function registrarMovimiento(comando, { timeoutMs, origen = CONFIG.ORIGEN } = {}) {
-  const local = interceptor?.(comando, { origen: String(origen).slice(0, 30), timeoutMs });
-  if (local) return local;
+  observador?.(comando);
   return solicitar(RUTAS.movimiento(ID), {
     metodo: 'POST',
     protegido: true,

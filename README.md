@@ -278,8 +278,8 @@ Micrófono → MediaRecorder (MIME comprobado con isTypeSupported) → WAV 16 kH
 ## Práctica 5.4 · Gemelo digital 3D de la excavadora
 
 Visor Three.js con la excavadora articulada (amarilla con detalles azules) en una **ventana emergente** disponible en
-CONTROL, Monitoreo, Gestos, Sensores y Voz: se abre con el botón flotante «Gemelo 3D» (que siempre muestra si estás en
-Simulador o Real), se esconde con × y se arrastra por la cabecera. Es un solo visor, así todas las vistas comparten el gemelo.
+CONTROL, Monitoreo, Gestos, Sensores y Voz: se abre con el botón flotante «Gemelo 3D», se esconde con × y se arrastra por la
+cabecera. Es un solo visor, así todas las vistas comparten el gemelo.
 
 - **Modelo**: paramétrico en OpenSCAD (`modelo/excavadora.scad`, sugerido por el profesor). `sh modelo/exportar.sh`
   exporta cada pieza móvil a `modelo/stl/` en su marco local, con el origen en el pasador real. Materiales PBR en
@@ -289,12 +289,11 @@ Simulador o Real), se esconde con × y se arrastra por la cabecera. Es un solo v
   luces de trabajo y baliza con `LUCES`.
 - **Módulos** (`assets/js/gemelo/`): `twin-config.js` (medidas, límites, velocidades, mapeo), `twin-motion.js`
   (cinemática pura con delta acotado; orugas diferenciales `v = (vR+vL)/2`, `giro = (vR−vL)/separación`; se detiene con
-  DETENER, al vencer el plazo de 5 s o al llegar a un límite), `twin-sync.js` (modalidades y eventos WSS),
+  DETENER, al vencer el plazo de 5 s o al llegar a un límite), `twin-sync.js` (eventos WSS),
   `twin-model.js` (escena), `twin-panel.js` (interfaz).
-- **Simulador / Real** (empieza en Simulador): en Simulador `api.registrarMovimiento` se intercepta y no sale ninguna
-  petición de movimiento; la DEMO de la API no se ejecuta. Para pasar a Real hay que confirmar en una ventana. En Real
-  el gemelo solo se mueve con eventos WSS válidos (misma unidad, tipo conocido, sin duplicados ni eventos tardíos); al
-  perder o recuperar el WSS se detiene, la pose queda «desconocida» y no se repiten órdenes viejas. Cambiar de modalidad
-  y el DETENER del panel desarman Gestos/Sensores/Voz y piden DETENER.
+- **Sincronización**: las órdenes siempre se envían a la API (no hay modo simulador). El gemelo solo se mueve con
+  eventos WSS válidos (misma unidad, tipo conocido, sin duplicados ni eventos tardíos), no con el clic ni con el HTTP 201;
+  al perder o recuperar el WSS se detiene, la pose queda «desconocida» y no se repiten órdenes viejas. El DETENER de la
+  ventana desarma Gestos/Sensores/Voz y pide DETENER (también cancela una DEMO).
 - La pose es **estimada** (el vehículo no tiene sensores de posición). Latencia mostrada = POST → evento WSS.
 - Pruebas: `node --test tests/*.test.mjs` (incluye `tests/gemelo.test.mjs` con eventos sintéticos).
