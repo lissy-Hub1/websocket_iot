@@ -111,40 +111,46 @@
   .fuente-rejilla .gemelo { --g-alto: clamp(260px, 42vh, 440px); }
 }
 
+/* CONTROL: panel mínimo. Solo cabecera + escena; los botones flotan sobre la escena (el control ya tiene DETENER). */
+.remoto .gemelo { padding: .55rem; gap: .45rem; }
+.remoto .gemelo-cuerpo { position: relative; gap: 0; }
+.remoto .gemelo-datos, .remoto .gemelo-nota, .remoto .gemelo-extras { display: none; }
+.remoto .gemelo-barra { position: absolute; right: .5rem; bottom: .5rem; left: .5rem; flex-wrap: nowrap; justify-content: flex-end; gap: .35rem; pointer-events: none; }
+.remoto .gemelo-barra > * { pointer-events: auto; }
+.remoto .gemelo-barra .btn { width: 36px; height: 36px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; background: rgba(16, 10, 44, .72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.remoto .gemelo-barra .btn span { display: none; }
+.remoto .gemelo-detener { width: 36px; height: 36px; min-height: 0; padding: 0; margin-right: auto; border-radius: 50%; }
+.remoto .gemelo-detener span { display: none; }
+.remoto .gemelo-titulo span { font-size: .92rem; }
+
 /* CONTROL vertical: el gemelo arriba del control. */
 .remoto > .gemelo-ranura { margin-bottom: .9rem; }
 @media (orientation: portrait) {
   .remoto { display: flex; flex-direction: column; }
   .remoto > .gemelo-ranura { order: -1; }
-  .remoto .gemelo { --g-alto: clamp(170px, 26vh, 300px); padding: .6rem; gap: .45rem; }
-  .remoto .gemelo-cuerpo { gap: .45rem; }
-  .remoto .gemelo-nota, .remoto .gemelo-datos > div:nth-child(2) { display: none; }
-  .remoto .gemelo-datos { grid-template-columns: minmax(0, 1fr) auto; }
-  .remoto .gemelo-datos > div:nth-child(3) { grid-column: auto; }
-  .remoto .gemelo-barra { flex-wrap: nowrap; }
-  .remoto .gemelo-barra .btn span { display: none; }
+  .remoto .gemelo { --g-alto: clamp(180px, 28vh, 300px); }
 }
 
-/* CONTROL horizontal: pantalla compartida; el control se achica en proporción y el gemelo ocupa una columna. */
+/* CONTROL horizontal: columna angosta para el gemelo; el control conserva casi todo el ancho. */
 @media (orientation: landscape) {
-  .remoto { --gem-w: clamp(240px, 34cqw, 560px); }
-  .remoto:has(.gemelo[data-plegado="false"]) { grid-template-columns: minmax(0, 1fr) var(--gem-w); gap: .75rem; }
-  .remoto:has(.gemelo[data-plegado="false"]) .remoto-cuerpo { width: min(calc(100cqw - var(--gem-w) - .75rem), 222cqh); }
-  .remoto > .gemelo-ranura { margin: 0; align-self: stretch; height: 100cqh; min-height: 0; display: flex; }
-  .remoto .gemelo { --g-alto: auto; flex: 1 1 auto; min-height: 0; padding: .6rem; gap: .45rem; }
-  .remoto .gemelo-escena { flex: 1 1 auto; min-height: 120px; }
-  .remoto .gemelo-nota { display: none; }
-  .remoto .gemelo-datos { grid-template-columns: minmax(0, 1fr) auto; }
-  .remoto .gemelo-datos > div:nth-child(2) { display: none; }
-  .remoto .gemelo-barra .btn span { display: none; }   /* solo íconos; conservan aria-label vía title */
+  .remoto { --gem-w: clamp(200px, 28cqw, 400px); }
+  .remoto:has(.gemelo[data-plegado="false"]) { grid-template-columns: minmax(0, 1fr) var(--gem-w); gap: .6rem; }
+  .remoto:has(.gemelo[data-plegado="false"]) .remoto-cuerpo { width: min(calc(100cqw - var(--gem-w) - 1.6rem), 222cqh); }
+  .remoto > .gemelo-ranura { margin: 0; align-self: center; width: 100%; max-height: 100cqh; min-height: 0; display: flex; }
+  .remoto .gemelo { --g-alto: auto; flex: 1 1 auto; min-height: 0; max-height: 100cqh; }
+  .remoto .gemelo-cuerpo { min-height: 0; }
+  /* Escena casi cuadrada: en una columna alta y angosta la excavadora se vería diminuta. */
+  .remoto .gemelo-escena { flex: 0 1 auto; aspect-ratio: 1 / 1.05; min-height: 140px; max-height: calc(100cqh - 3.6rem); }
+  .remoto .gemelo-titulo span { display: none; }
+  .remoto .gemelo-modo { margin-left: 0; }
+  .remoto .gemelo-cabecera { justify-content: space-between; }
   /* Plegado: una píldora arriba a la derecha y el control a pantalla completa como antes. */
   .remoto > .gemelo-ranura:has(.gemelo[data-plegado="true"]) { position: absolute; top: 0; right: 0; height: auto; z-index: 3; }
   .remoto .gemelo[data-plegado="true"] { padding: .35rem .45rem; }
-  .remoto .gemelo[data-plegado="true"] .gemelo-titulo span { display: none; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  .remoto .gemelo-datos, .remoto .gemelo-extras { display: none; }
   .remoto .gemelo-modo button { min-height: 28px; padding: 0 .6rem; font-size: .74rem; }
+  .remoto .gemelo-hud .g-chip:not([data-g="activo"]) { display: none; }
 }
 @media (max-width: 419.98px) {
   .gemelo { padding: .6rem; border-radius: 18px; }

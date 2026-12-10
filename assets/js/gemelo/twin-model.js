@@ -19,7 +19,7 @@ export async function crearVisor({ contenedor, movimiento, alProgreso = () => {}
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;   // conserva los tonos lavanda/rosa de la paleta
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -38,8 +38,8 @@ export async function crearVisor({ contenedor, movimiento, alProgreso = () => {}
   controles.maxPolarAngle = Math.PI * 0.49;   // no pasar debajo del piso
   controles.update();
 
-  escena.add(new THREE.HemisphereLight(0xd9c8ff, 0x231a4a, 1.1));
-  const sol = new THREE.DirectionalLight(0xfff1e0, 2.6);
+  escena.add(new THREE.HemisphereLight(0xd9c8ff, 0x231a4a, 0.9));
+  const sol = new THREE.DirectionalLight(0xfff1fa, 2.1);
   sol.position.set(0.5, 0.9, 0.35);
   sol.castShadow = true;
   sol.shadow.mapSize.set(1024, 1024);
@@ -192,15 +192,15 @@ export async function crearVisor({ contenedor, movimiento, alProgreso = () => {}
   }
 
   /* ---------- luces de trabajo y baliza (comando LUCES) ---------- */
-  const faroMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xfff3c4, emissiveIntensity: 0 });
-  const balizaMat = new THREE.MeshStandardMaterial({ color: 0xff9a3c, emissive: 0xff7a1a, emissiveIntensity: 0, transparent: true, opacity: 0.9 });
+  const faroMat = new THREE.MeshStandardMaterial({ color: 0xFFE4F3, emissive: 0xFFE4F3, emissiveIntensity: 0 });
+  const balizaMat = new THREE.MeshStandardMaterial({ color: 0xF472B6, emissive: 0xF472B6, emissiveIntensity: 0, transparent: true, opacity: 0.9 });
   const faros = [];
   for (const y of [9, 33]) {
     const faro = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 1.5, 16), faroMat);
     faro.rotation.z = Math.PI / 2;
     faro.position.set(26.8, y, 41);
     nodos.cabin.add(faro);
-    const luz = new THREE.SpotLight(0xfff1c8, 0, 0.9, 0.5, 0.6, 1.5);
+    const luz = new THREE.SpotLight(0xFFD6EF, 0, 0.9, 0.5, 0.6, 1.5);
     luz.position.set(27, y, 41);
     luz.target.position.set(140, y, -20);
     nodos.cabin.add(luz, luz.target);
@@ -241,6 +241,7 @@ export async function crearVisor({ contenedor, movimiento, alProgreso = () => {}
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camara.aspect = w / h;
+    camara.zoom = Math.min(1, Math.max(0.6, camara.aspect / 1.2));   // panel alto y angosto: abre el encuadre para que quepa entera
     camara.updateProjectionMatrix();
   }
   const ro = new ResizeObserver(ajustar);
